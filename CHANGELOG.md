@@ -1,5 +1,7 @@
 ## HEAD
 
+* Fix `S3#patch_file` uploading empty parts forever when a deferred-length upload is given a length of `0` (@janko)
+
 * Accept a PATCH request without data that sets `Upload-Length` on a deferred-length upload which already has all its data (@janko)
 
 * Respond with `403 Forbidden` to every PATCH request to a completed upload, instead of calling the `after_finish` hook again for an empty request without `Content-Length` (@janko)

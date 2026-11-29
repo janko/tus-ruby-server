@@ -250,7 +250,7 @@ module Tus
       # file, taking into account AWS S3 multipart limits on part size and
       # number of parts.
       def calculate_part_size(length)
-        return min_part_size if length.nil?
+        return min_part_size if length.nil? || length == 0 # reading 0 bytes never reaches the end
         return length        if length <= min_part_size
         return min_part_size if length <= min_part_size * max_multipart_parts
 

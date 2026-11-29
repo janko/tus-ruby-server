@@ -132,6 +132,15 @@ describe Tus::Storage::S3 do
       assert_equal [{"part_number" => 1, "etag" => "etag"}], @info["multipart_parts"]
     end
 
+    it "uploads nothing for an empty upload" do
+      @info["Upload-Length"] = "0"
+      @info["Upload-Offset"] = "0"
+
+      assert_equal 0, @storage.patch_file("uid", StringIO.new(""), @info)
+
+      assert_equal 0, @storage.client.api_requests.count
+    end
+
     it "uses the correct part number" do
       @storage.client.stub_responses(:upload_part, [
         { etag: "etag1" },
