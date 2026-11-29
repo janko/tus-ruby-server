@@ -32,6 +32,11 @@ module Tus
         data = @input.read(*length, *outbuf)
       rescue Tus::Interrupted
         return eof(length, outbuf)
+      rescue IOError, Errno::ECONNRESET, Errno::EPIPE
+        # The client disconnected or the read timed out (e.g. EOFError and
+        # IO::TimeoutError on Falcon), so we save the data received so far.
+        @interrupted = true
+        return eof(length, outbuf)
       ensure
         @reader = nil
       end

@@ -109,6 +109,20 @@ describe Tus::Input do
     end
   end
 
+  describe "client disconnect" do
+    it "returns end of input when the read fails" do
+      [EOFError, IOError, Errno::ECONNRESET, Errno::EPIPE].each do |error|
+        io = Object.new
+        io.define_singleton_method(:read) { |*| raise error }
+        input = Tus::Input.new(io)
+
+        assert_nil input.read(2)
+        assert input.interrupted?
+        assert_equal "", input.read
+      end
+    end
+  end
+
   describe "#interrupt!" do
     it "makes further reads return end of input" do
       assert_equal "in", @input.read(2)

@@ -189,6 +189,24 @@ describe "Tus::Server upload locking" do
     reader.close if reader
   end
 
+  it "saves the data received before the client stopped sending" do
+    uid    = create_upload(100)
+    chunks = ["hello"]
+
+    input = Object.new
+    input.define_singleton_method(:read) do |length = nil, outbuf = nil|
+      # Falcon raises IO::TimeoutError when the client stops sending data
+      chunk = chunks.shift or raise IO::TimeoutError, "Timeout while waiting for IO"
+      outbuf ? outbuf.replace(chunk) : chunk
+    end
+
+    response = patch(uid, input)
+
+    assert_equal 204, response.status
+    assert_equal "5", response.headers["Upload-Offset"]
+    assert_equal "5", head(uid).headers["Upload-Offset"]
+  end
+
   it "doesn't lock GET requests" do
     @app.opts[:lock_timeout] = 0.2
 
