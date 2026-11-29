@@ -62,10 +62,6 @@ module Tus
       # the fiber can't be resumed right now; it will see the flag on next read
     end
 
-    def interrupted?
-      @interrupted
-    end
-
     def pos
       @pos
     end

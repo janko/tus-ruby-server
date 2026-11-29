@@ -28,7 +28,6 @@ module Tus
     SUPPORTED_CHECKSUM_ALGORITHMS = %w[sha1 sha256 sha384 sha512 md5 crc32]
     RESUMABLE_CONTENT_TYPE = "application/offset+octet-stream"
     HOOKS = %i[before_create after_create after_finish after_terminate]
-    LOCKED_METHODS = %w[HEAD PATCH DELETE]
 
     opts[:max_size]          = nil
     opts[:expiration_time]   = 7*24*60*60
@@ -109,12 +108,9 @@ module Tus
           end
 
           if info.final?
-            length = lock_uploads(info.partial_uploads) do
-              validate_partial_uploads!(info.partial_uploads).tap do
-                storage.concatenate(uid, info.partial_uploads, info.to_h)
-              end
-            end
+            length = validate_partial_uploads!(info.partial_uploads)
 
+            storage.concatenate(uid, info.partial_uploads, info.to_h)
             info["Upload-Length"] = length.to_s
             info["Upload-Offset"] = length.to_s
           else
@@ -226,26 +222,12 @@ module Tus
       end
     end
 
-    # Yields while holding the lock for the given upload, if the request is one
-    # that reads or modifies upload state (HEAD, PATCH, DELETE). If another
-    # request in this process holds the lock, it's asked to stop reading its
-    # request body and save what it received. Responds with 423 Locked if the
-    # lock isn't released within the lock timeout.
+    # Yields while holding the lock for the given upload. If another request in
+    # this process holds the lock, it's asked to stop reading its request body
+    # and save what it received. Responds with 423 Locked if the lock isn't
+    # released within the lock timeout.
     def lock_upload(uid, &block)
-      return yield unless LOCKED_METHODS.include?(request.request_method)
-
-      lock_uploads([uid], &block)
-    end
-
-    # Yields while holding locks for all given uploads, acquired in sorted
-    # order to avoid deadlocks.
-    def lock_uploads(uids, &block)
-      uid, *rest = uids.uniq.sort
-      return yield unless uid
-
-      locker.lock(uid, timeout: lock_timeout, release: method(:interrupt_upload)) do
-        lock_uploads(rest, &block)
-      end
+      locker.lock(uid, timeout: lock_timeout, release: method(:interrupt_upload), &block)
     rescue Tus::Locked
       response.headers["Retry-After"] = "1"
       error!(423, "Upload is locked by another request")

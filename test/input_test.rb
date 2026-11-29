@@ -117,7 +117,6 @@ describe Tus::Input do
         input = Tus::Input.new(io)
 
         assert_nil input.read(2)
-        assert input.interrupted?
         assert_equal "", input.read
       end
     end
@@ -128,7 +127,6 @@ describe Tus::Input do
       assert_equal "in", @input.read(2)
       @input.interrupt!
 
-      assert @input.interrupted?
       assert_nil @input.read(2)
       assert_equal "", @input.read
       assert_equal "", @input.read(nil, String.new("buffer"))

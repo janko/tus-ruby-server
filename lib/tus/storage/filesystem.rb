@@ -6,7 +6,6 @@ require "tus/errors"
 require "pathname"
 require "json"
 require "fileutils"
-require "securerandom"
 
 module Tus
   module Storage
@@ -88,7 +87,7 @@ module Tus
       # Updates info of the specified upload. The info file is replaced
       # atomically, so concurrent readers never see a partially written file.
       def update_info(uid, info)
-        temp_path = directory.join("#{uid}.info.#{SecureRandom.hex(8)}.tmp")
+        temp_path = directory.join("#{uid}.info.tmp")
         temp_path.binwrite(JSON.generate(info))
         temp_path.chmod(@permissions)
         temp_path.rename(info_path(uid))

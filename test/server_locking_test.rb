@@ -130,9 +130,7 @@ describe "Tus::Server upload locking" do
     patch_thread.join if patch_thread
   end
 
-  it "keeps a final concatenation from using a partial upload that's being written" do
-    @app.opts[:lock_timeout] = 0.2
-
+  it "rejects a final concatenation of a partial upload that's being written" do
     response = Rack::MockRequest.new(@app).post("/",
       "HTTP_TUS_RESUMABLE" => "1.0.0",
       "HTTP_UPLOAD_LENGTH" => "5",
@@ -149,7 +147,8 @@ describe "Tus::Server upload locking" do
       "HTTP_UPLOAD_CONCAT" => "final;/#{partial_uid}",
     )
 
-    assert_equal 423, response.status
+    assert_equal 400, response.status
+    assert_equal "Partial upload is not finished", response.body
   ensure
     input.push(nil) if input
     patch_thread.join if patch_thread
