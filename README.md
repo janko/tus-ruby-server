@@ -210,7 +210,17 @@ a `:prefix` in the storage configuration.
 Tus::Storage::S3.new(prefix: "tus", **options)
 ```
 
-You can also specify additional options that will be fowarded to
+The `name` and `type` upload metadata are saved on the S3 object as its
+`Content-Disposition` and `Content-Type`, which are used when the object is
+downloaded directly from S3. The `Content-Disposition` is "inline" by default,
+but you can change it to "attachment" if you want the browser to always force
+download:
+
+```rb
+Tus::Storage::S3.new(disposition: "attachment", **options)
+```
+
+You can also specify additional options that will be forwarded to
 [`Aws::S3::Client#create_multipart_upload`] using `:upload_options`.
 
 ```rb
