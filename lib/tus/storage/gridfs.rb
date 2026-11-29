@@ -217,7 +217,9 @@ module Tus
       def create_grid_file(**options)
         grid_file = Mongo::Grid::File.new("", metadata: {}, chunk_size: chunk_size, **options)
 
-        bucket.insert_one(grid_file)
+        # The file has no chunks yet, and newer mongo driver versions raise on
+        # inserting an empty list of chunks in Mongo::Grid::FSBucket#insert_one.
+        files_collection.insert_one(grid_file.info)
 
         grid_file
       end
