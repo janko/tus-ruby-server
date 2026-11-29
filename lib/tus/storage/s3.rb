@@ -175,7 +175,10 @@ module Tus
       # range parameter for selecting a subset of bytes to retrieve.
       def get_file(uid, info = {}, range: nil)
         range  = "bytes=#{range.begin}-#{range.end}" if range
-        chunks = object(uid).enum_for(:get, range: range)
+        chunks = Enumerator.new do |yielder|
+          # newer aws-sdk-s3 versions also yield response headers
+          object(uid).get(range: range) { |chunk| yielder << chunk }
+        end
 
         Tus::Response.new(chunks: chunks)
       end

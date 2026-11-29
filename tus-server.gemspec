@@ -17,10 +17,10 @@ Gem::Specification.new do |gem|
   gem.add_dependency "roda", ">= 2.27", "< 4"
   gem.add_dependency "content_disposition", "~> 1.0"
 
-  gem.add_development_dependency "rake", "~> 11.1"
+  gem.add_development_dependency "rake", ">= 12"
   gem.add_development_dependency "minitest", "~> 5.8"
-  gem.add_development_dependency "rack-test_app"
-  gem.add_development_dependency "cucumber", "~> 3.1"
+  gem.add_development_dependency "rack-test"
+  gem.add_development_dependency "cucumber", ">= 3.1"
   gem.add_development_dependency "aws-sdk-s3", "~> 1.2"
   gem.add_development_dependency "aws-sdk-core", "~> 3.23"
 end
