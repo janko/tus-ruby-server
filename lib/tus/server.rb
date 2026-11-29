@@ -4,8 +4,7 @@ require "roda"
 require "rack/rewindable_input"
 
 require "tus/storage/filesystem"
-require "tus/locker/memory"
-require "tus/locker/filesystem"
+require "tus/locker"
 require "tus/info"
 require "tus/input"
 require "tus/checksum"
@@ -241,18 +240,15 @@ module Tus
     # Yields while holding locks for all given uploads, acquired in sorted
     # order to avoid deadlocks.
     def lock_uploads(uids, &block)
-      uids = uids.uniq.sort
+      uid, *rest = uids.uniq.sort
+      return yield unless uid
 
-      acquire = uids.reverse.inject(block) do |inner, uid|
-        -> { locker.lock(uid, timeout: lock_timeout, release: method(:interrupt_upload)) { inner.call } }
+      locker.lock(uid, timeout: lock_timeout, release: method(:interrupt_upload)) do
+        lock_uploads(rest, &block)
       end
-
-      begin
-        acquire.call
-      rescue Tus::Locked
-        response.headers["Retry-After"] = "1"
-        error!(423, "Upload is locked by another request")
-      end
+    rescue Tus::Locked
+      response.headers["Retry-After"] = "1"
+      error!(423, "Upload is locked by another request")
     end
 
     # Called when another request wants the lock this request holds. Makes the
@@ -527,16 +523,8 @@ module Tus
       opts[:storage] || Tus::Storage::Filesystem.new("data")
     end
 
-    # Defaults to a filesystem locker next to filesystem storage, and to an
-    # in-process locker for other storages.
     def locker
-      return opts[:locker] if opts[:locker]
-
-      if storage.is_a?(Tus::Storage::Filesystem)
-        Tus::Locker::Filesystem.new(storage.directory.join("locks"))
-      else
-        Tus::Locker::Memory.new
-      end
+      opts[:locker] || Tus::Locker.new
     end
 
     def lock_timeout

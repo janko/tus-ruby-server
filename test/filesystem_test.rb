@@ -225,7 +225,7 @@ describe Tus::Storage::Filesystem do
       assert_equal ["data/foo", "data/foo.info"], @storage.directory.children.map(&:to_s).sort
     end
 
-    it "skips directories, such as the lock directory" do
+    it "skips directories" do
       @storage.directory.join("locks").mkpath
       File.utime(Time.at(0), Time.at(0), @storage.directory.join("locks"))
 

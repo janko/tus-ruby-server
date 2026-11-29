@@ -44,6 +44,7 @@ describe "Tus::Server upload locking" do
   before do
     @app = Class.new(Tus::Server)
     @app.opts[:storage]      = Tus::Storage::Filesystem.new("data")
+    @app.opts[:locker]       = Tus::Locker.new("data/locks", poll_interval: 0.01)
     @app.opts[:lock_timeout] = 2
   end
 
@@ -82,11 +83,8 @@ describe "Tus::Server upload locking" do
     Timeout.timeout(timeout) { sleep 0.01 until yield }
   end
 
-  def release_requested?(uid)
-    Tus::Locker::Memory::MUTEX.synchronize do
-      lock = Tus::Locker::Memory::LOCKS[uid]
-      lock && lock.release_requested
-    end
+  def locked?(uid)
+    Tus::Locker::MUTEX.synchronize { Tus::Locker::HOLDERS.key?(uid) }
   end
 
   it "makes a request wait for the lock, and asks the holder to stop reading" do
@@ -97,12 +95,12 @@ describe "Tus::Server upload locking" do
     patch_thread = Thread.new { patch(uid, input) }
 
     # the PATCH has saved nothing yet and is waiting for the next chunk
-    wait_until { Tus::Locker::Memory::LOCKS.key?(uid) }
+    wait_until { locked?(uid) }
     head_thread = Thread.new { head(uid) }
 
     # the waiting request asked the holder to release; the holder is still
     # blocked in a read, and stops at its next one
-    wait_until { release_requested?(uid) }
+    wait_until { !locked?(uid) }
     input.push(" world")
 
     patch_response = patch_thread.value
@@ -121,7 +119,7 @@ describe "Tus::Server upload locking" do
     input = QueueInput.new
 
     patch_thread = Thread.new { patch(uid, input) }
-    wait_until { Tus::Locker::Memory::LOCKS.key?(uid) }
+    wait_until { locked?(uid) }
 
     response = head(uid)
 
@@ -144,7 +142,7 @@ describe "Tus::Server upload locking" do
 
     input = QueueInput.new
     patch_thread = Thread.new { patch(partial_uid, input) }
-    wait_until { Tus::Locker::Memory::LOCKS.key?(partial_uid) }
+    wait_until { locked?(partial_uid) }
 
     response = Rack::MockRequest.new(@app).post("/",
       "HTTP_TUS_RESUMABLE" => "1.0.0",
@@ -215,7 +213,7 @@ describe "Tus::Server upload locking" do
     finish  = Queue.new
 
     holder = Thread.new do
-      Tus::Locker::Filesystem.new("data/locks").lock(uid, timeout: 1) do
+      Tus::Locker.new("data/locks").lock(uid, timeout: 1) do
         holding << true
         finish.pop
       end

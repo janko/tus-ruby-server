@@ -16,7 +16,7 @@
 
 * Lock uploads during HEAD, PATCH and DELETE requests, and ask in-process lock holders to save what they received and release the lock (@janko)
 
-* Add `:locker` and `:lock_timeout` options, with `Tus::Locker::Filesystem` and `Tus::Locker::Memory` lockers (@janko)
+* Add `:locker` and `:lock_timeout` options, with `Tus::Locker` locking uploads through lock files (@janko)
 
 * Write data at the upload offset in filesystem storage, so overlapping retries don't duplicate data (@janko)
 

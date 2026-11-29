@@ -401,27 +401,18 @@ with `423 Locked`. You can change the timeout:
 Tus::Server.opts[:lock_timeout] = 10 # seconds
 ```
 
-With filesystem storage, uploads are locked with lock files in `data/locks/`,
-which works across processes on the same host. Other storages lock only within
-the current process by default. If your processes share a local disk, use lock
-files with them too:
+Uploads are locked with lock files in the system's temporary directory, which
+works across threads, fibers and processes on the same host. You can change
+the directory, which needs to be on a local disk:
 
 ```rb
-Tus::Server.opts[:locker] = Tus::Locker::Filesystem.new("tmp/tus-locks")
+Tus::Server.opts[:locker] = Tus::Locker.new("tmp/tus-locks")
 ```
 
 A request holding a lock in another process can't be asked to release it, so a
 client resuming through a different process may get `423 Locked` until the
-original request times out. When running on multiple servers, route requests
-for the same upload to the same server (e.g. with sticky sessions).
-
-A custom locker needs to implement the following interface:
-
-```rb
-# Yields while holding the lock; raises Tus::Locked after `timeout` seconds.
-# Calls `release` when another request wants the lock.
-def lock(uid, timeout:, release: nil) ... end
-```
+original request times out. Uploads aren't locked across servers, so run the
+tus server on a single host.
 
 ## Tests
 
