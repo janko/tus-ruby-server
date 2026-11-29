@@ -1,5 +1,7 @@
 ## HEAD
 
+* Respond with `403 Forbidden` to every PATCH request to a final upload (@janko)
+
 * Reject `Upload-Defer-Length` values other than `1`, creation requests with both `Upload-Length` and `Upload-Defer-Length`, and duplicate `Upload-Metadata` keys (@janko)
 
 * Ignore `type` metadata that isn't a valid media type, because it's used in the `Content-Type` header (@janko)

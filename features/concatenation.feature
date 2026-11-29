@@ -55,6 +55,16 @@ Feature: Concatenation
     Then I should see response status "200 OK"
     And I should see "hello world"
 
+    When I make a PATCH request to the concatenated file
+      """
+      Tus-Resumable: 1.0.0
+      Upload-Offset: 11
+      Content-Type: application/offset+octet-stream
+      Content-Length: 0
+      """
+    Then I should see response status "403 Forbidden"
+    And I should see "Cannot modify a final upload"
+
   Scenario: Creating final upload from non-partial uploads
     Given a file
       """

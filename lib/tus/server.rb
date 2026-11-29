@@ -195,6 +195,8 @@ module Tus
 
           # PATCH /{uid}
           r.patch do
+            error!(403, "Cannot modify a final upload") if info.final?
+
             if info.defer_length? && request.headers["Upload-Length"]
               validate_upload_length!
 
