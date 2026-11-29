@@ -56,7 +56,7 @@ module Tus
       thread, fiber = @reader
       return unless thread == Thread.current
 
-      scheduler = Fiber.scheduler if Fiber.respond_to?(:scheduler)
+      scheduler = Fiber.scheduler
       scheduler.raise(fiber, Tus::Interrupted) if scheduler.respond_to?(:raise)
     rescue FiberError
       # the fiber can't be resumed right now; it will see the flag on next read

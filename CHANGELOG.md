@@ -1,5 +1,7 @@
 ## HEAD
 
+* Require Ruby 3.2 or newer (@janko)
+
 * Save the data received so far when a client disconnects or times out mid-request on Falcon (@janko)
 
 * Lock uploads during HEAD, PATCH and DELETE requests, and ask in-process lock holders to save what they received and release the lock (@janko)
