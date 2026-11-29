@@ -351,8 +351,7 @@ module Tus
         key, value = string.split(" ", 2)
 
         error!(400, "Invalid Upload-Metadata header") if key.nil?
-        error!(400, "Invalid Upload-Metadata header") if key.ord > 127
-        error!(400, "Invalid Upload-Metadata header") if key =~ /,| /
+        error!(400, "Invalid Upload-Metadata header") unless key.ascii_only?
 
         error!(400, "Invalid Upload-Metadata header") if value =~ /[^a-zA-Z0-9+\/=]/
 

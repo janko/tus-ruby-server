@@ -83,6 +83,16 @@ Feature: Metadata
       """
     Then I should see response status "400 Bad Request"
 
+  Scenario: Non-ASCII keys
+    When I make a POST request to "/files"
+      """
+      Tus-Resumable: 1.0.0
+      Upload-Length: 0
+      Upload-Metadata: namé Zm9v
+      """
+    Then I should see response status "400 Bad Request"
+    And I should see "Invalid Upload-Metadata header"
+
   Scenario: Duplicate keys
     When I make a POST request to "/files"
       """
