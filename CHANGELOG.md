@@ -1,5 +1,7 @@
 ## HEAD
 
+* Respond with `413 Payload Too Large` instead of raising `NoMethodError` when a request with `Upload-Checksum` and without `Content-Length` has too much data (@janko)
+
 * Parse `Upload-Length` with leading zeros as decimal, instead of as octal or raising `ArgumentError` (@janko)
 
 * Fix `TypeError` in `Gridfs#patch_file` for a request without data when the last GridFS chunk is incomplete (@janko)

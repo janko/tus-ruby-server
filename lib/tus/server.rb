@@ -244,12 +244,14 @@ module Tus
       validate_content_length!(request.content_length.to_i, info) if request.content_length
 
       begin
+        body = input
+
         if request.headers["Upload-Checksum"]
-          input = Rack::RewindableInput.new(input) unless input.rewindable?
-          validate_upload_checksum!(input)
+          body = Rack::RewindableInput.new(input) unless input.rewindable?
+          validate_upload_checksum!(body)
         end
 
-        bytes_uploaded = storage.patch_file(uid, input, info.to_h)
+        bytes_uploaded = storage.patch_file(uid, body, info.to_h)
       rescue Tus::MaxSizeExceeded
         validate_content_length!(input.pos, info)
       rescue Tus::NotFound
