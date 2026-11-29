@@ -175,7 +175,8 @@ module Tus
       # upload can be retrieved in a streaming fashion. Accepts an optional
       # range parameter for selecting a subset of bytes to retrieve.
       def get_file(uid, info = {}, range: nil)
-        range  = "bytes=#{range.begin}-#{range.end}" if range
+        # an empty range (of an empty upload) cannot be expressed in the header
+        range  = (range && range.size > 0) ? "bytes=#{range.begin}-#{range.end}" : nil
         chunks = Enumerator.new do |yielder|
           # newer aws-sdk-s3 versions also yield response headers
           object(uid).get(range: range) { |chunk| yielder << chunk }

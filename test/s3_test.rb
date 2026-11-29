@@ -510,9 +510,11 @@ describe Tus::Storage::S3 do
     it "works for empty files" do
       @storage.client.stub_responses(:get_object, body: "")
 
-      response = @storage.get_file("uid", { "Upload-Length" => 0 })
+      response = @storage.get_file("uid", { "Upload-Length" => 0 }, range: 0..-1)
 
       assert_equal [], response.each.to_a
+
+      assert_nil @storage.client.api_requests[0][:params][:range]
     end
   end
 
