@@ -26,7 +26,7 @@ Feature: Metadata
       """
     Then I should see response headers
       """
-      Content-Disposition: inline; filename="nature.jpg"
+      Content-Disposition: inline; filename="nature.jpg"; filename*=UTF-8''nature.jpg
       """
 
   Scenario: Content Type

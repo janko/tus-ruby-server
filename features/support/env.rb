@@ -1,7 +1,8 @@
 ENV["MT_NO_EXPECTATIONS"] = "1"
 
 require "minitest/test"
-require "rack/test_app"
+require "rack"
+require "rack/test"
 
 require "tus-server"
 
@@ -13,29 +14,30 @@ class MinitestWorld
     @assertions = 0
   end
 
-  def request(verb, path, headers: {}, **options)
-    if options[:input]
+  def request(verb, path, headers: {}, input: nil)
+    env = { method: verb.to_s.upcase }
+
+    headers.each do |name, value|
+      key = name.upcase.tr("-", "_")
+      key = "HTTP_#{key}" unless %w[CONTENT_TYPE CONTENT_LENGTH].include?(key)
+      env[key] = value.b
+    end
+
+    if input
       # Test with non-rewindable Rack input, as that requirement will hopefully
       # be removed from Rack in the near future.
-      rack_input = StringIO.new(options[:input].force_encoding(Encoding::BINARY))
+      rack_input = StringIO.new(input.b)
       rack_input.instance_eval { def rewind; raise Errno::ESPIPE, "Illegal seek"; end }
-      options[:env] = { "rack.input" => rack_input }
+      env[:input] = rack_input
+      env["CONTENT_LENGTH"] ||= input.bytesize.to_s
     end
 
-    if headers["Transfer-Encoding"] == "chunked"
-      chunked_request(verb, path, headers: headers, **options)
-    else
-      @app.send(verb, path, headers: headers, **options)
-    end
+    @session.request(path, env)
+    @session.last_response
   end
 
-  private
-
-  # Hack around rack-test_app not supporting excluding Content-Length
-  def chunked_request(verb, path, **options)
-    env = Rack::TestApp.new_env(verb.upcase.to_sym, path, **options)
-    env.delete("CONTENT_LENGTH")
-    Rack::TestApp::Result.new(*@app.instance_variable_get("@app").call(env))
+  def header(response, name)
+    response.headers[name]
   end
 end
 
@@ -47,11 +49,19 @@ Before do
   @server = Class.new(Tus::Server)
   @storage = @server.opts[:storage] = Tus::Storage::Filesystem.new("data")
 
-  builder = Rack::Builder.new
-  builder.use Rack::Lint
-  builder.run Rack::URLMap.new("/files" => @server)
+  app = Rack::Builder.new
+  app.use Rack::Lint
+  # Chunked requests don't have a Content-Length, which rack-test always sets.
+  app.use Class.new {
+    def initialize(app); @app = app; end
+    def call(env)
+      env.delete("CONTENT_LENGTH") if env["HTTP_TRANSFER_ENCODING"] == "chunked"
+      @app.call(env)
+    end
+  }
+  app.run Rack::URLMap.new("/files" => @server)
 
-  @app = Rack::TestApp.wrap(builder)
+  @session = Rack::Test::Session.new(app.to_app, "localhost")
 end
 
 After do

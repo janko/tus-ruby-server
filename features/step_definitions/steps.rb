@@ -64,7 +64,7 @@ end
 
 When("I append {string} to the created file") do |input|
   response = request(:head, "/files/#{@uids.last}", headers: { "Tus-Resumable" => "1.0.0" })
-  offset   = response.headers["Upload-Offset"] || "0"
+  offset   = header(response, "Upload-Offset") || "0"
 
   step %(I make a PATCH request to the created file), <<-EOS.chomp
 Tus-Resumable: 1.0.0
@@ -104,24 +104,26 @@ Then("I should see response status {string}") do |status|
 end
 
 Then("I should see response headers") do |headers|
-  response_headers = @response.headers.map { |name, value| "#{name}: #{value}" }.join("\n")
-  assert_includes response_headers, headers
+  headers.each_line(chomp: true) do |line|
+    name, value = line.split(": ", 2)
+    assert_equal value, header(@response, name), "#{name} response header"
+  end
 end
 
 Then("I should not see {string} response header") do |name|
-  refute_includes @response.headers.keys, name
+  assert_nil header(@response, name)
 end
 
 Then("I should see {string}") do |body|
-  assert_equal body, @response.body_binary
+  assert_equal body, @response.body.b
 end
 
 Then("{string} response header should match {string}") do |name, regex|
-  assert_match Regexp.new(regex), @response.headers.fetch(name)
+  assert_match Regexp.new(regex), header(@response, name).to_s
 end
 
 Then("the expiration date should be refreshed") do
-  expiration = Time.parse(@response.headers["Upload-Expires"])
+  expiration = Time.parse(header(@response, "Upload-Expires"))
   assert_in_delta Time.now + @server.opts[:expiration_time], expiration, 1
 end
 

@@ -132,7 +132,7 @@ Feature: Download
     Then I should see response status "302 Found"
     And I should see response headers
       """
-      Location: https://example.org/file?content_type=image%2Fjpeg&content_disposition=inline%3B+filename%3D%22nature.jpg%22
+      Location: https://example.org/file?content_type=image%2Fjpeg&content_disposition=inline%3B+filename%3D%22nature.jpg%22%3B+filename%2A%3DUTF-8%27%27nature.jpg
       """
     And I should not see "Content-Type" response header
     And I should not see "Content-Disposition" response header
@@ -152,7 +152,7 @@ Feature: Download
     Then I should see response status "302 Found"
     And I should see response headers
       """
-      Location: https://example.org/file?content_type=image%2Fjpeg&content_disposition=inline%3B+filename%3D%22nature.jpg%22
+      Location: https://example.org/file?content_type=image%2Fjpeg&content_disposition=inline%3B+filename%3D%22nature.jpg%22%3B+filename%2A%3DUTF-8%27%27nature.jpg
       """
     And I should not see "Content-Type" response header
     And I should not see "Content-Disposition" response header

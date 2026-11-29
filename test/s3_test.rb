@@ -13,6 +13,7 @@ describe Tus::Storage::S3 do
   def s3(**options)
     Tus::Storage::S3.new(
       stub_responses: true,
+      request_checksum_calculation: "when_required", # keep plain Content-Length
       bucket: "my-bucket",
       **options
     )
@@ -525,7 +526,7 @@ describe Tus::Storage::S3 do
     end
 
     it "deletes objects that are past the expiration date" do
-      @storage.client.stub_responses(:list_objects, contents: [
+      @storage.client.stub_responses(:list_objects_v2, contents: [
         { key: "uid1", last_modified: @expiration_date - 1 },
         { key: "uid2", last_modified: @expiration_date },
         { key: "uid3", last_modified: @expiration_date + 1 },
@@ -557,7 +558,7 @@ describe Tus::Storage::S3 do
 
       assert_equal 7, @storage.client.api_requests.count
 
-      assert_equal :list_objects,           @storage.client.api_requests[0][:operation_name]
+      assert_equal :list_objects_v2,        @storage.client.api_requests[0][:operation_name]
       assert_equal :list_multipart_uploads, @storage.client.api_requests[1][:operation_name]
 
       assert_equal :list_parts,  @storage.client.api_requests[2][:operation_name]
@@ -592,7 +593,7 @@ describe Tus::Storage::S3 do
 
       assert_equal 4, @storage.client.api_requests.count
 
-      assert_equal :list_objects,           @storage.client.api_requests[0][:operation_name]
+      assert_equal :list_objects_v2,        @storage.client.api_requests[0][:operation_name]
       assert_equal "prefix",                @storage.client.api_requests[0][:params][:prefix]
 
       assert_equal :list_multipart_uploads, @storage.client.api_requests[1][:operation_name]
