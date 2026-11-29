@@ -47,7 +47,7 @@ module Tus
     end
 
     def name
-      metadata["name"] || metadata["filename"]
+      metadata.values_at("name", "filename").compact.first
     end
 
     # A token as defined in RFC 9110.
@@ -59,7 +59,7 @@ module Tus
     # media type, because it's used as a header value, where it could otherwise
     # inject headers.
     def type
-      type = metadata["type"] || metadata["content_type"]
+      type = metadata.values_at("type", "content_type").compact.first
       type if type && type.b.match?(MEDIA_TYPE)
     end
 

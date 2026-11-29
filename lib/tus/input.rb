@@ -1,9 +1,9 @@
 # frozen-string-literal: true
 
 require "tus/errors"
+
 require "stringio"
 require "tempfile"
-
 
 module Tus
   # Wrapper around the Rack input, which adds the ability to limit the amount of

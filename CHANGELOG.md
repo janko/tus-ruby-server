@@ -8,6 +8,8 @@
 
 * Use `type` metadata and ignore invalid media types for the content type in `Gridfs#create_file` (@janko)
 
+* Require `mongo` 2.6 or newer in GridFS storage (@janko)
+
 * Remove unused `Tus::Checksum#match?`, `Tus::Info#remaining_length` and `Tus::Input::Unicorn` (@janko)
 
 * Respond with `403 Forbidden` to every PATCH request to a final upload (@janko)

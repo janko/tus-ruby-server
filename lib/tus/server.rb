@@ -67,16 +67,7 @@ module Tus
 
       r.is ['', true] do
         # OPTIONS /
-        r.options do
-          response.headers.update(
-            "Tus-Version"            => SUPPORTED_VERSIONS.join(","),
-            "Tus-Extension"          => SUPPORTED_EXTENSIONS.join(","),
-            "Tus-Max-Size"           => max_size.to_s,
-            "Tus-Checksum-Algorithm" => SUPPORTED_CHECKSUM_ALGORITHMS.join(","),
-          )
-
-          no_content!
-        end
+        r.options { server_info! }
 
         # POST /
         r.post do
@@ -140,16 +131,7 @@ module Tus
       # word characters (e.g. "..") cannot be an upload.
       r.is(/(\w+)/) do |uid|
         # OPTIONS /{uid}
-        r.options do
-          response.headers.update(
-            "Tus-Version"            => SUPPORTED_VERSIONS.join(","),
-            "Tus-Extension"          => SUPPORTED_EXTENSIONS.join(","),
-            "Tus-Max-Size"           => max_size.to_s,
-            "Tus-Checksum-Algorithm" => SUPPORTED_CHECKSUM_ALGORITHMS.join(","),
-          )
-
-          no_content!
-        end
+        r.options { server_info! }
 
         # GET /{uid}
         r.get do
@@ -476,6 +458,18 @@ module Tus
       else
         response.headers["Access-Control-Expose-Headers"] = "Upload-Offset, Location, Upload-Length, Tus-Version, Tus-Resumable, Tus-Max-Size, Tus-Extension, Upload-Metadata, Upload-Defer-Length, Upload-Concat, Upload-Expires, Tus-Checksum-Algorithm"
       end
+    end
+
+    # Responds with the protocol versions, extensions and limits of the server.
+    def server_info!
+      response.headers.update(
+        "Tus-Version"            => SUPPORTED_VERSIONS.join(","),
+        "Tus-Extension"          => SUPPORTED_EXTENSIONS.join(","),
+        "Tus-Max-Size"           => max_size.to_s,
+        "Tus-Checksum-Algorithm" => SUPPORTED_CHECKSUM_ALGORITHMS.join(","),
+      )
+
+      no_content!
     end
 
     def no_content!

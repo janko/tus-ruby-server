@@ -1,6 +1,6 @@
 # frozen-string-literal: true
 
-gem "mongo", "~> 2.3"
+gem "mongo", "~> 2.6"
 
 require "mongo"
 
@@ -52,7 +52,7 @@ module Tus
 
         validate_parts!(grid_infos, part_uids)
 
-        length       = grid_infos.map { |doc| doc[:length] }.reduce(0, :+)
+        length       = grid_infos.sum { |doc| doc[:length] }
         content_type = Tus::Info.new(info).type
 
         grid_file = create_grid_file(
@@ -103,7 +103,7 @@ module Tus
         end
 
         chunks_in_batch = (BATCH_SIZE.to_f / chunk_size).ceil
-        chunks_offset   = chunks_collection.count(files_id: grid_info[:_id]) - 1
+        chunks_offset   = chunks_collection.count_documents(files_id: grid_info[:_id]) - 1
 
         # Iterate in batches of data chunks and bulk-insert new GridFS chunks.
         # This way we try to have a balance between bulking inserts and keeping
@@ -121,11 +121,13 @@ module Tus
 
           # Update the total length and refresh the upload date on each update,
           # which are used in #get_file, #concatenate and #expire_files.
+          batch_size = chunks.sum(&:bytesize)
+
           files_collection.find(filename: uid).update_one(
-            "$inc" => { length: chunks.map(&:bytesize).inject(0, :+) },
+            "$inc" => { length: batch_size },
             "$set" => { uploadDate: Time.now.utc },
           )
-          bytes_saved += chunks.map(&:bytesize).inject(0, :+)
+          bytes_saved += batch_size
 
           chunks.each(&:clear) # deallocate strings
         end

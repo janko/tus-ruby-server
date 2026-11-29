@@ -12,6 +12,7 @@ module Tus
   # * CRC32
   class Checksum
     CHUNK_SIZE = 16*1024
+    DIGESTS    = { "sha1" => :SHA1, "sha256" => :SHA256, "sha384" => :SHA384, "sha512" => :SHA512, "md5" => :MD5 }
 
     attr_reader :algorithm
 
@@ -24,34 +25,14 @@ module Tus
     end
 
     def generate(io)
-      hash = send("generate_#{algorithm}", io)
+      hash = algorithm.to_s == "crc32" ? crc32(io) : digest(DIGESTS.fetch(algorithm.to_s), io)
       io.rewind
       hash
     end
 
     private
 
-    def generate_sha1(io)
-      digest(:SHA1, io)
-    end
-
-    def generate_sha256(io)
-      digest(:SHA256, io)
-    end
-
-    def generate_sha384(io)
-      digest(:SHA384, io)
-    end
-
-    def generate_sha512(io)
-      digest(:SHA512, io)
-    end
-
-    def generate_md5(io)
-      digest(:MD5, io)
-    end
-
-    def generate_crc32(io)
+    def crc32(io)
       require "zlib"
       crc = Zlib.crc32("")
       while (data = io.read(CHUNK_SIZE, buffer ||= String.new))
