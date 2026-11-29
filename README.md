@@ -194,6 +194,11 @@ So if your tus client chunks uploads, the chunk size must be **5 MB or
 larger**. For files larger than 50 GB, the chunk size must be at least
 `ceil(max_length / max_multipart_parts)`.
 
+While the length of an upload is deferred, the storage can't tell whether a
+chunk is the last one, so it uploads a chunk smaller than 5 MB as a part. If
+more data follows it, S3 rejects the upload when it's completed, so this
+limit matters most for uploads with a deferred length.
+
 If your S3-compatible service has different limits, pass them in:
 
 ```rb
