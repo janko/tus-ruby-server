@@ -1,5 +1,5 @@
 module Tus
-  # Object that responds to #each, #length, and #close, suitable for returning
+  # Object that responds to #each and #close, suitable for returning
   # as a Rack response body.
   class Response
     def initialize(chunks:, close: ->{})

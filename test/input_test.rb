@@ -3,7 +3,7 @@ require "stringio"
 require "tempfile"
 
 class Unicorn
-  ClientShutdown = Class.new(StandardError)
+  ClientShutdown = Class.new(EOFError) # like in Unicorn
 end
 
 describe Tus::Input do

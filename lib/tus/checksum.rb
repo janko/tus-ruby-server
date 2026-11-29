@@ -23,10 +23,6 @@ module Tus
       @algorithm = algorithm
     end
 
-    def match?(checksum, io)
-      generate(io) == checksum
-    end
-
     def generate(io)
       hash = send("generate_#{algorithm}", io)
       io.rewind

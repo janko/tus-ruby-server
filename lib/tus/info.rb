@@ -84,10 +84,6 @@ module Tus
       @hash["Upload-Defer-Length"] == "1"
     end
 
-    def remaining_length
-      length - offset
-    end
-
     private
 
     def parse_metadata(string)

@@ -1,6 +1,5 @@
 # frozen-string-literal: true
 
-require "tus/input/unicorn"
 require "tus/errors"
 require "stringio"
 require "tempfile"
@@ -15,8 +14,6 @@ module Tus
   # The input can also be interrupted, after which it behaves as if it reached
   # the end, so that the data received so far is saved.
   class Input
-    prepend Tus::Input::Unicorn
-
     def initialize(input, limit: nil)
       @input       = input
       @limit       = limit
@@ -37,7 +34,8 @@ module Tus
         return eof(length, outbuf)
       rescue IOError, Errno::ECONNRESET, Errno::EPIPE
         # The client disconnected or the read timed out (e.g. EOFError and
-        # IO::TimeoutError on Falcon), so we save the data received so far.
+        # IO::TimeoutError on Falcon, Unicorn::ClientShutdown on Unicorn), so
+        # we save the data received so far.
         @interrupted = true
         return eof(length, outbuf)
       ensure

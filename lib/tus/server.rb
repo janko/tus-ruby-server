@@ -312,7 +312,6 @@ module Tus
 
       error!(400, "Missing Upload-Length header") if upload_length.to_s == ""
       error!(400, "Invalid Upload-Length header") if upload_length.to_s =~ /\D/
-      error!(400, "Invalid Upload-Length header") if upload_length.to_i < 0
 
       if max_size && upload_length.to_i > max_size
         error!(413, "Upload-Length header too large")
@@ -324,7 +323,6 @@ module Tus
 
       error!(400, "Missing Upload-Offset header") if upload_offset.to_s == ""
       error!(400, "Invalid Upload-Offset header") if upload_offset =~ /\D/
-      error!(400, "Invalid Upload-Offset header") if upload_offset.to_i < 0
 
       if upload_offset.to_i != info.offset
         error!(409, "Upload-Offset header doesn't match current offset")
@@ -427,11 +425,7 @@ module Tus
     # Handles partial responses requested in the "Range" header. Implementation
     # is mostly copied from Rack::File.
     def handle_range_request!(length)
-      if Rack.release >= "2.0"
-        ranges = Rack::Utils.get_byte_ranges(request.headers["Range"], length)
-      else
-        ranges = Rack::Utils.byte_ranges(request.env, length)
-      end
+      ranges = Rack::Utils.get_byte_ranges(request.headers["Range"], length)
 
       # we support ranged requests
       response.headers["Accept-Ranges"] = "bytes"
@@ -520,10 +514,6 @@ module Tus
 
     def expiration_time
       opts[:expiration_time]
-    end
-
-    def expiration_interval
-      opts[:expiration_interval]
     end
   end
 end
