@@ -269,13 +269,14 @@ module Tus
     end
 
     # Wraps the Rack input (request body) into a Tus::Input object, applying a
-    # size limit if one exists.
+    # size limit if one exists. Rack 3 allows a request without a body to have
+    # no Rack input (e.g. over HTTP/2 on Falcon).
     def get_input(info)
       offset = info.offset
       total  = info.length || max_size
       limit  = total - offset if total
 
-      @upload_input = Tus::Input.new(request.body, limit: limit)
+      @upload_input = Tus::Input.new(request.body || StringIO.new, limit: limit)
       @upload_input.interrupt! if @upload_interrupted
       @upload_input
     end

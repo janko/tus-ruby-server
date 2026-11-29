@@ -4,6 +4,8 @@
 
 * Respond with `403 Forbidden` to every PATCH request to a completed upload, instead of calling the `after_finish` hook again for an empty request without `Content-Length` (@janko)
 
+* Fix `NoMethodError` for PATCH requests without a Rack input, which Rack 3 allows for requests without a body (@janko)
+
 * Drop Unicorn support (@janko)
 
 * Remove deprecated `:download_url` server option, and `:thread_count` and `:concurrency` S3 storage options (@janko)
