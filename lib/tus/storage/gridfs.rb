@@ -232,7 +232,7 @@ module Tus
       def patch_last_chunk(input, grid_info)
         last_chunk = chunks_collection.find(files_id: grid_info[:_id]).sort(n: -1).limit(1).first
         data = last_chunk[:data].data
-        patch = input.read(grid_info[:chunkSize] - data.bytesize)
+        patch = input.read(grid_info[:chunkSize] - data.bytesize) or return 0 # no data
         data << patch
 
         chunks_collection.find(files_id: grid_info[:_id], n: last_chunk[:n])

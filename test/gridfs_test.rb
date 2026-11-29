@@ -110,6 +110,14 @@ describe Tus::Storage::Gridfs do
       assert_equal ["hel", "lo ", "wor", "ld"], @storage.get_file("foo").each.to_a
     end
 
+    it "accepts empty input after an incomplete chunk" do
+      @storage = gridfs(chunk_size: 3)
+      @storage.create_file("foo")
+      @storage.patch_file("foo", StringIO.new("hello"))
+      assert_equal 0, @storage.patch_file("foo", StringIO.new(""))
+      assert_equal ["hel", "lo"], @storage.get_file("foo").each.to_a
+    end
+
     it "returns number of bytes saved" do
       @storage.create_file("foo")
       assert_equal 5, @storage.patch_file("foo", StringIO.new("hello"))
