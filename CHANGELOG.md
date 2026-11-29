@@ -1,5 +1,9 @@
 ## HEAD
 
+* Accept a PATCH request without data that sets `Upload-Length` on a deferred-length upload which already has all its data (@janko)
+
+* Respond with `403 Forbidden` to every PATCH request to a completed upload, instead of calling the `after_finish` hook again for an empty request without `Content-Length` (@janko)
+
 * Drop Unicorn support (@janko)
 
 * Remove deprecated `:download_url` server option, and `:thread_count` and `:concurrency` S3 storage options (@janko)

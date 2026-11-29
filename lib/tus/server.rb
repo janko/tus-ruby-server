@@ -176,15 +176,19 @@ module Tus
           r.patch do
             error!(403, "Cannot modify a final upload") if info.final?
 
+            validate_content_type!
+            validate_upload_offset!(info)
+
+            error!(403, "Cannot modify completed upload") if info.offset == info.length
+
+            # The length of a deferred-length upload can also be set by a request
+            # without data, once the upload already has all of its data.
             if info.defer_length? && request.headers["Upload-Length"]
               validate_upload_length!
 
               info["Upload-Length"]       = request.headers["Upload-Length"]
               info["Upload-Defer-Length"] = nil
             end
-
-            validate_content_type!
-            validate_upload_offset!(info)
 
             upload_data!(uid, info)
 
@@ -313,7 +317,6 @@ module Tus
 
     def validate_content_length!(size, info)
       if info.length
-        error!(403, "Cannot modify completed upload") if info.offset == info.length
         error!(413, "Size of this chunk surpasses Upload-Length") if info.offset + size > info.length
       elsif max_size
         error!(413, "Size of this chunk surpasses Tus-Max-Size") if info.offset + size > max_size
