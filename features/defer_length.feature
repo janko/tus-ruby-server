@@ -97,3 +97,22 @@ Feature: Defer Length
       """
     Then I should see response status "413 Payload Too Large"
     And I should see "Size of this chunk surpasses Upload-Length"
+
+  Scenario: Invalid Upload-Defer-Length
+    When I make a POST request to "/files"
+      """
+      Tus-Resumable: 1.0.0
+      Upload-Defer-Length: 2
+      """
+    Then I should see response status "400 Bad Request"
+    And I should see "Invalid Upload-Defer-Length header"
+
+  Scenario: Both Upload-Length and Upload-Defer-Length
+    When I make a POST request to "/files"
+      """
+      Tus-Resumable: 1.0.0
+      Upload-Length: 11
+      Upload-Defer-Length: 1
+      """
+    Then I should see response status "400 Bad Request"
+    And I should see "Upload-Length and Upload-Defer-Length headers can't both be set"

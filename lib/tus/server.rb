@@ -82,7 +82,8 @@ module Tus
 
         # POST /
         r.post do
-          validate_upload_length! unless request.headers["Upload-Concat"].to_s.start_with?("final") || request.headers["Upload-Defer-Length"] == "1"
+          validate_upload_defer_length! if request.headers["Upload-Defer-Length"]
+          validate_upload_length! unless request.headers["Upload-Concat"].to_s.start_with?("final") || request.headers["Upload-Defer-Length"]
           validate_upload_metadata! if request.headers["Upload-Metadata"]
           validate_upload_concat! if request.headers["Upload-Concat"]
 
@@ -364,7 +365,7 @@ module Tus
     def validate_upload_metadata!
       upload_metadata = request.headers["Upload-Metadata"]
 
-      upload_metadata.split(",").each do |string|
+      keys = upload_metadata.split(",").map do |string|
         key, value = string.split(" ", 2)
 
         error!(400, "Invalid Upload-Metadata header") if key.nil?
@@ -372,6 +373,20 @@ module Tus
         error!(400, "Invalid Upload-Metadata header") if key =~ /,| /
 
         error!(400, "Invalid Upload-Metadata header") if value =~ /[^a-zA-Z0-9+\/=]/
+
+        key
+      end
+
+      error!(400, "Duplicate key in Upload-Metadata header") if keys.uniq.size != keys.size
+    end
+
+    def validate_upload_defer_length!
+      upload_defer_length = request.headers["Upload-Defer-Length"]
+
+      error!(400, "Invalid Upload-Defer-Length header") if upload_defer_length != "1"
+
+      if request.headers["Upload-Length"]
+        error!(400, "Upload-Length and Upload-Defer-Length headers can't both be set")
       end
     end
 

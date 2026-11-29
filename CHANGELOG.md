@@ -1,5 +1,7 @@
 ## HEAD
 
+* Reject `Upload-Defer-Length` values other than `1`, creation requests with both `Upload-Length` and `Upload-Defer-Length`, and duplicate `Upload-Metadata` keys (@janko)
+
 * Ignore `type` metadata that isn't a valid media type, because it's used in the `Content-Type` header (@janko)
 
 * Allow the `Upload-Checksum` request header and expose the `Upload-Expires` and `Tus-Checksum-Algorithm` response headers in CORS (@janko)

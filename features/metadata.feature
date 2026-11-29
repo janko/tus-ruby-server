@@ -83,6 +83,25 @@ Feature: Metadata
       """
     Then I should see response status "400 Bad Request"
 
+  Scenario: Duplicate keys
+    When I make a POST request to "/files"
+      """
+      Tus-Resumable: 1.0.0
+      Upload-Length: 0
+      Upload-Metadata: foo Zm9v,foo YmFy
+      """
+    Then I should see response status "400 Bad Request"
+    And I should see "Duplicate key in Upload-Metadata header"
+
+  Scenario: Keys without values
+    When I make a POST request to "/files"
+      """
+      Tus-Resumable: 1.0.0
+      Upload-Length: 0
+      Upload-Metadata: is_confidential,foo Zm9v
+      """
+    Then I should see response status "201 Created"
+
   Scenario: No metadata
     Given I've created a file
       """
