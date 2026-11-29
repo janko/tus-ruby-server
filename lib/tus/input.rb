@@ -34,8 +34,7 @@ module Tus
         return eof(length, outbuf)
       rescue IOError, Errno::ECONNRESET, Errno::EPIPE
         # The client disconnected or the read timed out (e.g. EOFError and
-        # IO::TimeoutError on Falcon, Unicorn::ClientShutdown on Unicorn), so
-        # we save the data received so far.
+        # IO::TimeoutError on Falcon), so we save the data received so far.
         @interrupted = true
         return eof(length, outbuf)
       ensure
@@ -75,7 +74,7 @@ module Tus
     def rewindable?
       @input.is_a?(Tempfile) ||               # Puma, Thin
       @input.is_a?(StringIO) ||               # WEBRick, Puma, Thin
-      @input.class.name.end_with?("TeeInput") # Unicorn, Passenger
+      @input.class.name.end_with?("TeeInput") # Pitchfork, Passenger
     end
 
     def close

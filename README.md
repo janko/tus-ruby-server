@@ -56,7 +56,7 @@ walkthrough][shrine resumable walkthrough].
 
 ### Falcon
 
-Web servers like Puma and Unicorn only call the app once the whole request body
+Web servers like Puma only call the app once the whole request body
 has been received, so the tus client must split uploads into multiple chunks.
 
 On [Falcon], the app is called as soon as the request headers arrive, so:

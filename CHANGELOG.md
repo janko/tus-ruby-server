@@ -1,5 +1,7 @@
 ## HEAD
 
+* Drop Unicorn support (@janko)
+
 * Remove deprecated `:download_url` server option, and `:thread_count` and `:concurrency` S3 storage options (@janko)
 
 * Fix `LoadError` on Ruby 3.4+ when the `base64` gem isn't in the bundle (@janko)

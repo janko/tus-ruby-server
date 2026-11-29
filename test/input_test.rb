@@ -2,10 +2,6 @@ require "test_helper"
 require "stringio"
 require "tempfile"
 
-class Unicorn
-  ClientShutdown = Class.new(EOFError) # like in Unicorn
-end
-
 describe Tus::Input do
   before do
     @io    = StringIO.new("input")
@@ -73,17 +69,6 @@ describe Tus::Input do
       @input = Tus::Input.new(StringIO.new("0123456789"), limit: 5)
       @input.read(5)
       assert_raises(Tus::MaxSizeExceeded) { @input.read(1) }
-    end
-
-    it "recovers from closed sockets when using Unicorn" do
-      rack_input = Object.new
-      rack_input.instance_eval { def read(*args) raise Unicorn::ClientShutdown end }
-
-      @input = Tus::Input.new(rack_input)
-      assert_equal "",  @input.read
-      assert_nil        @input.read(1)
-      assert_nil        @input.read(1, outbuf = "outbuf")
-      assert_equal "",  outbuf
     end
   end
 
