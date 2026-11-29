@@ -108,4 +108,16 @@ describe Tus::Input do
       refute @io.closed?
     end
   end
+
+  describe "#interrupt!" do
+    it "makes further reads return end of input" do
+      assert_equal "in", @input.read(2)
+      @input.interrupt!
+
+      assert @input.interrupted?
+      assert_nil @input.read(2)
+      assert_equal "", @input.read
+      assert_equal "", @input.read(nil, String.new("buffer"))
+    end
+  end
 end

@@ -4,6 +4,8 @@ require "roda"
 require "rack/rewindable_input"
 
 require "tus/storage/filesystem"
+require "tus/locker/memory"
+require "tus/locker/filesystem"
 require "tus/info"
 require "tus/input"
 require "tus/checksum"
@@ -27,12 +29,15 @@ module Tus
     SUPPORTED_CHECKSUM_ALGORITHMS = %w[sha1 sha256 sha384 sha512 md5 crc32]
     RESUMABLE_CONTENT_TYPE = "application/offset+octet-stream"
     HOOKS = %i[before_create after_create after_finish after_terminate]
+    LOCKED_METHODS = %w[HEAD PATCH DELETE]
 
     opts[:max_size]          = nil
     opts[:expiration_time]   = 7*24*60*60
     opts[:disposition]       = "inline"
     opts[:redirect_download] = nil
     opts[:hooks]             = {}
+    opts[:locker]            = nil
+    opts[:lock_timeout]      = 20
 
     plugin :all_verbs
     plugin :default_headers, {"Content-Type" => ""}
@@ -104,9 +109,12 @@ module Tus
           end
 
           if info.final?
-            length = validate_partial_uploads!(info.partial_uploads)
+            length = lock_uploads(info.partial_uploads) do
+              validate_partial_uploads!(info.partial_uploads).tap do
+                storage.concatenate(uid, info.partial_uploads, info.to_h)
+              end
+            end
 
-            storage.concatenate(uid, info.partial_uploads, info.to_h)
             info["Upload-Length"] = length.to_s
             info["Upload-Offset"] = length.to_s
           else
@@ -142,42 +150,10 @@ module Tus
           no_content!
         end
 
-        begin
-          info = Tus::Info.new(storage.read_info(uid))
-        rescue Tus::NotFound
-          error!(404, "Upload Not Found")
-        end
-
-        # HEAD /{uid}
-        r.head do
-          response.headers.update(info.headers)
-          response.headers["Cache-Control"] = "no-store"
-
-          no_content!
-        end
-
-        # PATCH /{uid}
-        r.patch do
-          if info.defer_length? && request.headers["Upload-Length"]
-            validate_upload_length!
-
-            info["Upload-Length"]       = request.headers["Upload-Length"]
-            info["Upload-Defer-Length"] = nil
-          end
-
-          validate_content_type!
-          validate_upload_offset!(info)
-
-          upload_data!(uid, info)
-
-          storage.update_info(uid, info.to_h)
-          response.headers.update(info.headers)
-
-          no_content!
-        end
-
         # GET /{uid}
         r.get do
+          info = read_info!(uid)
+
           validate_upload_finished!(info)
 
           if redirect_download
@@ -200,15 +176,91 @@ module Tus
           end
         end
 
-        # DELETE /{uid}
-        r.delete do
-          storage.delete_file(uid, info.to_h)
+        # HEAD, PATCH and DELETE run while holding the upload's lock, and read
+        # the upload info only once they have it.
+        lock_upload(uid) do
+          info = read_info!(uid)
 
-          after_terminate(uid, info)
+          # HEAD /{uid}
+          r.head do
+            response.headers.update(info.headers)
+            response.headers["Cache-Control"] = "no-store"
 
-          no_content!
+            no_content!
+          end
+
+          # PATCH /{uid}
+          r.patch do
+            if info.defer_length? && request.headers["Upload-Length"]
+              validate_upload_length!
+
+              info["Upload-Length"]       = request.headers["Upload-Length"]
+              info["Upload-Defer-Length"] = nil
+            end
+
+            validate_content_type!
+            validate_upload_offset!(info)
+
+            upload_data!(uid, info)
+
+            storage.update_info(uid, info.to_h)
+            response.headers.update(info.headers)
+
+            no_content!
+          end
+
+          # DELETE /{uid}
+          r.delete do
+            storage.delete_file(uid, info.to_h)
+
+            after_terminate(uid, info)
+
+            no_content!
+          end
         end
       end
+    end
+
+    # Yields while holding the lock for the given upload, if the request is one
+    # that reads or modifies upload state (HEAD, PATCH, DELETE). If another
+    # request in this process holds the lock, it's asked to stop reading its
+    # request body and save what it received. Responds with 423 Locked if the
+    # lock isn't released within the lock timeout.
+    def lock_upload(uid, &block)
+      return yield unless LOCKED_METHODS.include?(request.request_method)
+
+      lock_uploads([uid], &block)
+    end
+
+    # Yields while holding locks for all given uploads, acquired in sorted
+    # order to avoid deadlocks.
+    def lock_uploads(uids, &block)
+      uids = uids.uniq.sort
+
+      acquire = uids.reverse.inject(block) do |inner, uid|
+        -> { locker.lock(uid, timeout: lock_timeout, release: method(:interrupt_upload)) { inner.call } }
+      end
+
+      begin
+        acquire.call
+      rescue Tus::Locked
+        response.headers["Retry-After"] = "1"
+        error!(423, "Upload is locked by another request")
+      end
+    end
+
+    # Called when another request wants the lock this request holds. Makes the
+    # request body appear finished, so that the data received so far is saved
+    # and the lock is released.
+    def interrupt_upload
+      @upload_interrupted = true
+      @upload_input.interrupt! if @upload_input
+    end
+
+    def read_info!(uid)
+      Tus::Info.new(storage.read_info(uid))
+    rescue Tus::NotFound
+      error!(404, "Upload Not Found")
     end
 
     # Writes the request body to the upload at its current offset, then updates
@@ -249,7 +301,9 @@ module Tus
       total  = info.length || max_size
       limit  = total - offset if total
 
-      Tus::Input.new(request.body, limit: limit)
+      @upload_input = Tus::Input.new(request.body, limit: limit)
+      @upload_input.interrupt! if @upload_interrupted
+      @upload_input
     end
 
     def validate_content_type!
@@ -449,6 +503,22 @@ module Tus
 
     def storage
       opts[:storage] || Tus::Storage::Filesystem.new("data")
+    end
+
+    # Defaults to a filesystem locker next to filesystem storage, and to an
+    # in-process locker for other storages.
+    def locker
+      return opts[:locker] if opts[:locker]
+
+      if storage.is_a?(Tus::Storage::Filesystem)
+        Tus::Locker::Filesystem.new(storage.directory.join("locks"))
+      else
+        Tus::Locker::Memory.new
+      end
+    end
+
+    def lock_timeout
+      opts[:lock_timeout]
     end
 
     def max_size

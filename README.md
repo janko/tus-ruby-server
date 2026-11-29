@@ -385,6 +385,44 @@ Tus::Server.opts[:disposition] = "attachment"
 
 The `checksum` extension supports SHA1, SHA256, SHA384, SHA512, MD5 and CRC32.
 
+## Locking
+
+HEAD, PATCH and DELETE requests lock the upload, so that two requests can't
+modify it at the same time. This happens when a client loses its connection
+and resumes before the server notices, especially on Falcon, where the
+original request keeps waiting for data.
+
+When a request finds the upload locked by another request in the same process,
+it asks that request to stop reading its body and save what it received, then
+waits for the lock. If the lock isn't released within 20 seconds, it responds
+with `423 Locked`. You can change the timeout:
+
+```rb
+Tus::Server.opts[:lock_timeout] = 10 # seconds
+```
+
+With filesystem storage, uploads are locked with lock files in `data/locks/`,
+which works across processes on the same host. Other storages lock only within
+the current process by default. If your processes share a local disk, use lock
+files with them too:
+
+```rb
+Tus::Server.opts[:locker] = Tus::Locker::Filesystem.new("tmp/tus-locks")
+```
+
+A request holding a lock in another process can't be asked to release it, so a
+client resuming through a different process may get `423 Locked` until the
+original request times out. When running on multiple servers, route requests
+for the same upload to the same server (e.g. with sticky sessions).
+
+A custom locker needs to implement the following interface:
+
+```rb
+# Yields while holding the lock; raises Tus::Locked after `timeout` seconds.
+# Calls `release` when another request wants the lock.
+def lock(uid, timeout:, release: nil) ... end
+```
+
 ## Tests
 
 ```sh
