@@ -10,6 +10,12 @@ Feature: Misc
       Tus-Version: 1.0.0
       """
 
+  Scenario: Upload id that isn't made of word characters
+    When I make a GET request to "/files/."
+      """
+      """
+    Then I should see response status "404 Not Found"
+
   Scenario: Trailing Slash
     When I make an OPTIONS request to "/files/"
       """
