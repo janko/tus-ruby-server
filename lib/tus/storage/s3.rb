@@ -90,14 +90,17 @@ module Tus
       # Appends data to the specified upload in a streaming fashion, and returns
       # the number of bytes it managed to save.
       #
-      # The data read from the input is first buffered in memory, and once 5MB
-      # (AWS S3's mininum allowed size for a multipart part) or more data has
-      # been retrieved, it starts being uploaded in a background thread as the
-      # next multipart part. This allows us to start reading the next chunk of
-      # input data and soon as possible, achieving streaming.
+      # Input data is read into memory one multipart part at a time (at least
+      # 5MB, S3's minimum part size). Before a part is uploaded, the next part
+      # is read as well, so that a short final chunk can be merged into the
+      # previous part instead of being uploaded below the minimum size. Parts
+      # are uploaded synchronously, so input isn't read during an upload.
       #
-      # If any network error is raised during the upload to S3, the upload of
-      # further input data stops and the number of bytes that manged to get
+      # A trailing chunk smaller than the part size is discarded unless it
+      # completes the upload, because S3 wouldn't accept it as a part.
+      #
+      # If a network error is raised during the upload to S3, the upload of
+      # further input data stops and the number of bytes that managed to get
       # uploaded is returned.
       def patch_file(uid, input, info = {})
         tus_info = Tus::Info.new(info)
