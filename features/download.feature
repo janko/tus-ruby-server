@@ -86,6 +86,37 @@ Feature: Download
       Content-Type: image/jpeg
       """
 
+  Scenario: Content-Type (from type with parameters)
+    Given a file
+      """
+      Upload-Length: 11
+      Upload-Metadata: type dGV4dC9wbGFpbjsgY2hhcnNldD11dGYtOA==
+
+      hello world
+      """
+    When I make a GET request to the created file
+      """
+      """
+    Then I should see response headers
+      """
+      Content-Type: text/plain; charset=utf-8
+      """
+
+  Scenario: Content-Type (invalid type)
+    Given a file
+      """
+      Upload-Length: 11
+      Upload-Metadata: type dGV4dC9wbGFpbg0KWC1JbmplY3RlZDogeWVz
+
+      hello world
+      """
+    When I make a GET request to the created file
+      """
+      """
+    Then I should see response status "200 OK"
+    And I should not see "Content-Type" response header
+    And I should not see "X-Injected" response header
+
   Scenario: Ranged request
     Given a file
       """

@@ -51,8 +51,17 @@ module Tus
       metadata["name"] || metadata["filename"]
     end
 
+    # A token as defined in RFC 9110.
+    TOKEN = /[!#$%&'*+\-.^_`|~0-9A-Za-z]+/
+    # A media type with optional parameters, e.g. "text/plain; charset=utf-8".
+    MEDIA_TYPE = /\A#{TOKEN}\/#{TOKEN}(?:[ \t]*;[ \t]*#{TOKEN}=(?:#{TOKEN}|"[^"\\\x00-\x1f\x7f]*"))*\z/
+
+    # Returns the media type from metadata. Returns nil if it isn't a valid
+    # media type, because it's used as a header value, where it could otherwise
+    # inject headers.
     def type
-      metadata["type"] || metadata["content_type"]
+      type = metadata["type"] || metadata["content_type"]
+      type if type && type.b.match?(MEDIA_TYPE)
     end
 
     def expires
