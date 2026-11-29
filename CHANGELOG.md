@@ -1,5 +1,7 @@
 ## HEAD
 
+* Fix `LoadError` on Ruby 3.4+ when the `base64` gem isn't in the bundle (@janko)
+
 * Respond with `403 Forbidden` to every PATCH request to a final upload (@janko)
 
 * Reject `Upload-Defer-Length` values other than `1`, creation requests with both `Upload-Length` and `Upload-Defer-Length`, and duplicate `Upload-Metadata` keys (@janko)

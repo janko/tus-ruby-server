@@ -1,6 +1,5 @@
 # frozen-string-literal: true
 
-require "base64"
 require "time"
 
 module Tus
@@ -94,14 +93,10 @@ module Tus
     def parse_metadata(string)
       return {} if string == nil || string == ""
 
-      pairs = string.split(",").map { |s| s.split(" ") }
-
-      hash = Hash[pairs]
-      hash.each do |key, value|
-        hash[key] = value && Base64.decode64(value)
+      string.split(",").to_h do |pair|
+        key, value = pair.split(" ")
+        [key, value&.unpack1("m")] # Base64
       end
-
-      hash
     end
   end
 end

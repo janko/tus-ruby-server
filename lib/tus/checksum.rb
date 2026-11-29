@@ -57,12 +57,11 @@ module Tus
 
     def generate_crc32(io)
       require "zlib"
-      require "base64"
       crc = Zlib.crc32("")
       while (data = io.read(CHUNK_SIZE, buffer ||= String.new))
         crc = Zlib.crc32(data, crc)
       end
-      Base64.strict_encode64(crc.to_s)
+      [crc.to_s].pack("m0") # Base64
     end
 
     def digest(name, io)
