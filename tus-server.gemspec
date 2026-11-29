@@ -1,6 +1,6 @@
 Gem::Specification.new do |gem|
   gem.name         = "tus-server"
-  gem.version      = "2.3.0"
+  gem.version      = "3.0.0"
 
   gem.required_ruby_version = ">= 3.2"
 

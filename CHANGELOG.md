@@ -1,4 +1,4 @@
-## HEAD
+## 3.0.0 (2026-11-29)
 
 * Remove GridFS storage (@janko)
 
