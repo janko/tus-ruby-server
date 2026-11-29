@@ -433,12 +433,6 @@ module Tus
 
     def redirect_download
       value = opts[:redirect_download]
-
-      if opts[:download_url]
-        value ||= opts[:download_url]
-        warn "[TUS-RUBY-SERVER DEPRECATION] The :download_url option has been renamed to :redirect_download."
-      end
-
       value = storage.method(:file_url) if value == true
 
       value

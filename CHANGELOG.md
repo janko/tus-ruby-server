@@ -1,5 +1,7 @@
 ## HEAD
 
+* Remove deprecated `:download_url` server option, and `:thread_count` and `:concurrency` S3 storage options (@janko)
+
 * Fix `LoadError` on Ruby 3.4+ when the `base64` gem isn't in the bundle (@janko)
 
 * Respond with `404 Not Found` instead of raising for upload ids that aren't made of word characters, like `..` (@janko)

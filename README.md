@@ -177,13 +177,6 @@ Tus::Storage::S3.new(
 )
 ```
 
-With [concatenation], you can set how many partial uploads are copied to the
-final upload concurrently (defaults to `10`):
-
-```rb
-Tus::Storage::S3.new(concurrency: { concatenation: 20 }, **options)
-```
-
 To use an S3-compatible service (e.g. MinIO), pass its `endpoint` and
 `force_path_style: true`.
 

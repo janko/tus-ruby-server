@@ -24,14 +24,8 @@ module Tus
       attr_reader :bucket, :prefix, :upload_options, :limits, :disposition
 
       # Initializes an aws-sdk-s3 client with the given credentials.
-      def initialize(bucket:, prefix: nil, upload_options: {}, limits: {}, disposition: "inline", concurrency: {}, thread_count: nil, **client_options)
+      def initialize(bucket:, prefix: nil, upload_options: {}, limits: {}, disposition: "inline", **client_options)
         fail ArgumentError, "the :bucket option was nil" unless bucket
-
-        if thread_count
-          warn "[Tus-Ruby-Server] :thread_count option is obsolete and will be removed in the next major version"
-        elsif concurrency.any?
-          warn "[Tus-Ruby-Server] :concurrency option is obsolete and will be removed in the next major version"
-        end
 
         @bucket         = Aws::S3::Bucket.new(name: bucket, **client_options)
         @prefix         = prefix
