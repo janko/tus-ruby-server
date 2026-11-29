@@ -1,5 +1,7 @@
 ## HEAD
 
+* Allow the `Upload-Checksum` request header and expose the `Upload-Expires` and `Tus-Checksum-Algorithm` response headers in CORS (@janko)
+
 * Finalize empty uploads on creation and call the `after_finish` hook for them, and create an empty object for them in S3 storage (@janko)
 
 * Require Ruby 3.2 or newer (@janko)
