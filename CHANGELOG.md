@@ -1,5 +1,7 @@
 ## HEAD
 
+* Add `creation-with-upload` extension, which accepts upload data in the creation request (@janko)
+
 * Add `:disposition` option to S3 storage for the `Content-Disposition` of S3 objects (@janko)
 
 * Fix `S3#get_file` yielding response headers on newer `aws-sdk-s3` versions (@janko)

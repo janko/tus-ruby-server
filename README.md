@@ -4,6 +4,7 @@ A Ruby server for the [tus resumable upload protocol]. It implements the core
 1.0 protocol, along with the following extensions:
 
 * [`creation`][creation] (and `creation-defer-length`)
+* [`creation-with-upload`][creation-with-upload]
 * [`concatenation`][concatenation]
 * [`checksum`][checksum]
 * [`expiration`][expiration]
@@ -403,6 +404,7 @@ Set `MONGO=1` to also run MongoDB tests.
 [tus-js-client]: https://github.com/tus/tus-js-client
 [Uppy]: https://uppy.io
 [creation]: http://tus.io/protocols/resumable-upload.html#creation
+[creation-with-upload]: http://tus.io/protocols/resumable-upload.html#creation-with-upload
 [concatenation]: http://tus.io/protocols/resumable-upload.html#concatenation
 [checksum]: http://tus.io/protocols/resumable-upload.html#checksum
 [expiration]: http://tus.io/protocols/resumable-upload.html#expiration

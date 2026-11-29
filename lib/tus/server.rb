@@ -18,7 +18,7 @@ module Tus
   class Server < Roda
     SUPPORTED_VERSIONS = ["1.0.0"]
     SUPPORTED_EXTENSIONS = [
-      "creation", "creation-defer-length",
+      "creation", "creation-defer-length", "creation-with-upload",
       "termination",
       "expiration",
       "concatenation",
@@ -93,6 +93,16 @@ module Tus
 
           before_create(uid, info)
 
+          # creation-with-upload: the request body holds the first chunk of data
+          upload_data = request.content_type == RESUMABLE_CONTENT_TYPE &&
+                        request.content_length != "0" &&
+                        info.length != 0
+
+          if upload_data
+            error!(400, "Cannot upload data to a final upload") if info.final?
+            validate_content_length!(request.content_length.to_i, info) if request.content_length
+          end
+
           if info.final?
             length = validate_partial_uploads!(info.partial_uploads)
 
@@ -106,6 +116,12 @@ module Tus
           after_create(uid, info)
 
           storage.update_info(uid, info.to_h)
+
+          if upload_data
+            upload_data!(uid, info)
+            storage.update_info(uid, info.to_h)
+          end
+
           response.headers.update(info.headers)
 
           file_url = "#{request.url.chomp("/")}/#{uid}"
@@ -149,31 +165,10 @@ module Tus
             info["Upload-Defer-Length"] = nil
           end
 
-          input = get_input(info)
-
           validate_content_type!
           validate_upload_offset!(info)
-          validate_content_length!(request.content_length.to_i, info) if request.content_length
 
-          begin
-            if request.headers["Upload-Checksum"]
-              input = Rack::RewindableInput.new(input) unless input.rewindable?
-              validate_upload_checksum!(input)
-            end
-
-            bytes_uploaded = storage.patch_file(uid, input, info.to_h)
-          rescue Tus::MaxSizeExceeded
-            validate_content_length!(input.pos, info)
-          end
-
-          info["Upload-Offset"]  = (info.offset + bytes_uploaded).to_s
-          info["Upload-Expires"] = (Time.now + expiration_time).httpdate
-
-          if info.offset == info.length # last chunk
-            storage.finalize_file(uid, info.to_h) if storage.respond_to?(:finalize_file)
-
-            after_finish(uid, info)
-          end
+          upload_data!(uid, info)
 
           storage.update_info(uid, info.to_h)
           response.headers.update(info.headers)
@@ -213,6 +208,35 @@ module Tus
 
           no_content!
         end
+      end
+    end
+
+    # Writes the request body to the upload at its current offset, then updates
+    # the offset and expiration, and finalizes the upload if it's complete.
+    # Shared by PATCH and creation-with-upload POST requests.
+    def upload_data!(uid, info)
+      input = get_input(info)
+
+      validate_content_length!(request.content_length.to_i, info) if request.content_length
+
+      begin
+        if request.headers["Upload-Checksum"]
+          input = Rack::RewindableInput.new(input) unless input.rewindable?
+          validate_upload_checksum!(input)
+        end
+
+        bytes_uploaded = storage.patch_file(uid, input, info.to_h)
+      rescue Tus::MaxSizeExceeded
+        validate_content_length!(input.pos, info)
+      end
+
+      info["Upload-Offset"]  = (info.offset + bytes_uploaded).to_s
+      info["Upload-Expires"] = (Time.now + expiration_time).httpdate
+
+      if info.offset == info.length # last chunk
+        storage.finalize_file(uid, info.to_h) if storage.respond_to?(:finalize_file)
+
+        after_finish(uid, info)
       end
     end
 

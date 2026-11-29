@@ -9,7 +9,7 @@ Feature: Preflight
       """
       Tus-Resumable: 1.0.0
       Tus-Version: 1.0.0
-      Tus-Extension: creation,creation-defer-length,termination,expiration,concatenation,checksum
+      Tus-Extension: creation,creation-defer-length,creation-with-upload,termination,expiration,concatenation,checksum
       Tus-Checksum-Algorithm: sha1,sha256,sha384,sha512,md5,crc32
       """
     And I should not see "Content-Type" response header
@@ -23,7 +23,7 @@ Feature: Preflight
     And I should see response headers
       """
       Tus-Version: 1.0.0
-      Tus-Extension: creation,creation-defer-length,termination,expiration,concatenation,checksum
+      Tus-Extension: creation,creation-defer-length,creation-with-upload,termination,expiration,concatenation,checksum
       Tus-Checksum-Algorithm: sha1,sha256,sha384,sha512,md5,crc32
       """
     And I should not see "Content-Type" response header
