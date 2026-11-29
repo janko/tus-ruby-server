@@ -114,6 +114,22 @@ describe Tus::Storage::Filesystem do
       assert_equal 6, @storage.patch_file("foo", StringIO.new(" world"))
     end
 
+    it "writes at the offset from the info" do
+      @storage.create_file("foo")
+      @storage.patch_file("foo", StringIO.new("hello"), { "Upload-Offset" => "0" })
+      # a retry overlapping data that was already written
+      @storage.patch_file("foo", StringIO.new("llo world"), { "Upload-Offset" => "2" })
+      response = @storage.get_file("foo")
+      assert_equal "hello world", response.each.to_a.join
+    end
+
+    it "raises Tus::NotFound when the upload was deleted" do
+      @storage.create_file("foo")
+      @storage.delete_file("foo")
+      assert_raises(Tus::NotFound) { @storage.patch_file("foo", StringIO.new("hello")) }
+      refute File.exist?("data/foo")
+    end
+
     it "works with Tus::Input" do
       @storage.create_file("foo")
       @storage.patch_file("foo", Tus::Input.new(StringIO.new("hello")))
@@ -207,6 +223,14 @@ describe Tus::Storage::Filesystem do
 
       @storage.expire_files(time - 1)
       assert_equal ["data/foo", "data/foo.info"], @storage.directory.children.map(&:to_s).sort
+    end
+
+    it "skips directories, such as the lock directory" do
+      @storage.directory.join("locks").mkpath
+      File.utime(Time.at(0), Time.at(0), @storage.directory.join("locks"))
+
+      @storage.expire_files(Time.now)
+      assert @storage.directory.join("locks").directory?
     end
   end
 end

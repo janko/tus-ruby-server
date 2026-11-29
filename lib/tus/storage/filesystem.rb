@@ -6,6 +6,7 @@ require "tus/errors"
 require "pathname"
 require "json"
 require "fileutils"
+require "securerandom"
 
 module Tus
   module Storage
@@ -56,10 +57,24 @@ module Tus
         delete(part_uids)
       end
 
-      # Appends data to the specified upload in a streaming fashion, and
+      # Writes data to the specified upload in a streaming fashion, and
       # returns the number of bytes it managed to save.
+      #
+      # Data is written at the upload's offset rather than appended, so a
+      # retried request that overlaps an earlier one writes the same bytes to
+      # the same place instead of duplicating them. Without an offset in the
+      # info, data is appended.
+      #
+      # Raises Tus::NotFound if the upload was deleted.
       def patch_file(uid, input, info = {})
-        file_path(uid).open("ab") { |file| IO.copy_stream(input, file) }
+        file_path(uid).open("r+b") do |file|
+          offset = info["Upload-Offset"] ? Integer(info["Upload-Offset"]) : file.size
+          file.seek(offset)
+
+          IO.copy_stream(input, file)
+        end
+      rescue Errno::ENOENT
+        raise Tus::NotFound
       end
 
       # Returns info of the specified upload. Raises Tus::NotFound if the upload
@@ -70,9 +85,15 @@ module Tus
         JSON.parse(info_path(uid).binread)
       end
 
-      # Updates info of the specified upload.
+      # Updates info of the specified upload. The info file is replaced
+      # atomically, so concurrent readers never see a partially written file.
       def update_info(uid, info)
-        info_path(uid).binwrite(JSON.generate(info))
+        temp_path = directory.join("#{uid}.info.#{SecureRandom.hex(8)}.tmp")
+        temp_path.binwrite(JSON.generate(info))
+        temp_path.chmod(@permissions)
+        temp_path.rename(info_path(uid))
+      ensure
+        temp_path.unlink if temp_path && temp_path.exist?
       end
 
       # Returns a Tus::Response object through which data of the specified
@@ -107,7 +128,7 @@ module Tus
       # Deletes data and info files of uploads older than the specified date.
       def expire_files(expiration_date)
         uids = directory.children
-          .select { |pathname| pathname.mtime <= expiration_date }
+          .select { |pathname| pathname.file? && pathname.mtime <= expiration_date }
           .map { |pathname| pathname.basename(".*").to_s }
 
         delete(uids)

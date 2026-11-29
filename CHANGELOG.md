@@ -1,5 +1,9 @@
 ## HEAD
 
+* Write data at the upload offset in filesystem storage, so overlapping retries don't duplicate data (@janko)
+
+* Replace the info file atomically in filesystem storage (@janko)
+
 * Add `creation-with-upload` extension, which accepts upload data in the creation request (@janko)
 
 * Add `:disposition` option to S3 storage for the `Content-Disposition` of S3 objects (@janko)

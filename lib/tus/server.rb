@@ -228,6 +228,8 @@ module Tus
         bytes_uploaded = storage.patch_file(uid, input, info.to_h)
       rescue Tus::MaxSizeExceeded
         validate_content_length!(input.pos, info)
+      rescue Tus::NotFound
+        error!(404, "Upload Not Found")
       end
 
       info["Upload-Offset"]  = (info.offset + bytes_uploaded).to_s
