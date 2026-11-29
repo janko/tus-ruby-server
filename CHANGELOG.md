@@ -1,8 +1,8 @@
 ## HEAD
 
-* Delete the upload and call the `after_terminate` hook when the data of a creation request is rejected, as the client never receives its URL (@janko)
+* Remove GridFS storage (@janko)
 
-* Save data at the upload offset in GridFS storage, so data left by a failed request no longer corrupts the upload (@janko)
+* Delete the upload and call the `after_terminate` hook when the data of a creation request is rejected, as the client never receives its URL (@janko)
 
 * Don't send an invalid `Range` header in `S3#get_file` for empty uploads (@janko)
 
@@ -11,8 +11,6 @@
 * Respond with `413 Payload Too Large` instead of raising `NoMethodError` when a request with `Upload-Checksum` and without `Content-Length` has too much data (@janko)
 
 * Parse `Upload-Length` with leading zeros as decimal, instead of as octal or raising `ArgumentError` (@janko)
-
-* Fix `TypeError` in `Gridfs#patch_file` for a request without data when the last GridFS chunk is incomplete (@janko)
 
 * Fix `S3#patch_file` uploading empty parts forever when a deferred-length upload is given a length of `0` (@janko)
 
@@ -31,10 +29,6 @@
 * Respond with `404 Not Found` instead of raising for upload ids that aren't made of word characters, like `..` (@janko)
 
 * Reject `Upload-Metadata` keys with non-ASCII characters after the first one (@janko)
-
-* Use `type` metadata and ignore invalid media types for the content type in `Gridfs#create_file` (@janko)
-
-* Require `mongo` 2.6 or newer in GridFS storage (@janko)
 
 * Remove unused `Tus::Checksum#match?`, `Tus::Info#remaining_length` and `Tus::Input::Unicorn` (@janko)
 
@@ -65,8 +59,6 @@
 * Add `:disposition` option to S3 storage for the `Content-Disposition` of S3 objects (@janko)
 
 * Fix `S3#get_file` yielding response headers on newer `aws-sdk-s3` versions (@janko)
-
-* Fix creating GridFS uploads with newer `mongo` versions (@janko)
 
 * Don't use a thread pool in `S3#concatenate` (@janko)
 

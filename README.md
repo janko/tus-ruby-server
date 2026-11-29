@@ -229,31 +229,6 @@ Tus::Server.opts[:redirect_download] = -> (uid, info, **options) do
 end
 ```
 
-### MongoDB GridFS
-
-`Tus::Storage::Gridfs` stores files in [GridFS] using the [Mongo] gem:
-
-```sh
-$ bundle add mongo
-```
-
-```rb
-require "tus/storage/gridfs"
-
-client = Mongo::Client.new("mongodb://127.0.0.1:27017/mydb")
-Tus::Server.opts[:storage] = Tus::Storage::Gridfs.new(client: client)
-```
-
-You can change the bucket prefix (defaults to `fs`) and the chunk size
-(defaults to 256 KB):
-
-```rb
-Tus::Storage::Gridfs.new(client: client, prefix: "fs_temp", chunk_size: 1*1024*1024)
-```
-
-With [concatenation], the length of each partial upload except the last one
-must be a multiple of `:chunk_size`.
-
 ### Other storages
 
 A custom storage needs to implement the following interface:
@@ -419,8 +394,6 @@ $ bundle exec rake test # unit tests
 $ bundle exec cucumber  # acceptance tests
 ```
 
-Set `MONGO=1` to also run MongoDB tests.
-
 ## License
 
 [MIT](/LICENSE.txt)
@@ -436,8 +409,6 @@ Set `MONGO=1` to also run MongoDB tests.
 [checksum]: http://tus.io/protocols/resumable-upload.html#checksum
 [expiration]: http://tus.io/protocols/resumable-upload.html#expiration
 [termination]: http://tus.io/protocols/resumable-upload.html#termination
-[GridFS]: https://www.mongodb.com/docs/manual/core/gridfs/
-[Mongo]: https://github.com/mongodb/mongo-ruby-driver
 [Shrine]: https://github.com/shrinerb/shrine
 [aws-sdk-s3]: https://github.com/aws/aws-sdk-ruby/tree/master/gems/aws-sdk-s3
 [`Aws::S3::Client#initialize`]: http://docs.aws.amazon.com/sdk-for-ruby/v3/api/Aws/S3/Client.html#initialize-instance_method
