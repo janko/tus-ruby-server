@@ -49,12 +49,7 @@ module Tus
           fail Tus::Error, "upload length exceeds maximum S3 object size"
         end
 
-        options = {}
-        options[:content_type] = tus_info.type if tus_info.type
-        options[:content_disposition] = ContentDisposition.(disposition: disposition, filename: tus_info.name) if tus_info.name || disposition != "inline"
-        options.merge!(upload_options)
-
-        multipart_upload = object(uid).initiate_multipart_upload(options)
+        multipart_upload = object(uid).initiate_multipart_upload(object_options(tus_info))
 
         info["multipart_id"]    = multipart_upload.id
         info["multipart_parts"] = []
@@ -146,7 +141,9 @@ module Tus
       end
 
       # Completes the multipart upload using the part information saved in the
-      # info hash.
+      # info hash. An empty upload has no parts, which S3 doesn't accept for
+      # completing a multipart upload, so we abort it and create an empty object
+      # instead.
       def finalize_file(uid, info = {})
         upload_id = info["multipart_id"]
         parts = info["multipart_parts"].map do |part|
@@ -154,7 +151,13 @@ module Tus
         end
 
         multipart_upload = object(uid).multipart_upload(upload_id)
-        multipart_upload.complete(multipart_upload: { parts: parts })
+
+        if parts.empty?
+          multipart_upload.abort
+          object(uid).put(body: "", **object_options(Tus::Info.new(info)))
+        else
+          multipart_upload.complete(multipart_upload: { parts: parts })
+        end
 
         info.delete("multipart_id")
         info.delete("multipart_parts")
@@ -228,6 +231,14 @@ module Tus
       end
 
       private
+
+      # Options for the S3 object, from the upload metadata and :upload_options.
+      def object_options(tus_info)
+        options = {}
+        options[:content_type] = tus_info.type if tus_info.type
+        options[:content_disposition] = ContentDisposition.(disposition: disposition, filename: tus_info.name) if tus_info.name || disposition != "inline"
+        options.merge(upload_options)
+      end
 
       # Uploads given body as a new multipart part with the specified part
       # number to the specified multipart upload. Returns part number and ETag

@@ -123,6 +123,9 @@ module Tus
 
           after_create(uid, info)
 
+          # an empty upload is complete as soon as it's created
+          finish_upload!(uid, info) if info.length == 0 && !info.final?
+
           storage.update_info(uid, info.to_h)
 
           if upload_data
@@ -287,11 +290,13 @@ module Tus
       info["Upload-Offset"]  = (info.offset + bytes_uploaded).to_s
       info["Upload-Expires"] = (Time.now + expiration_time).httpdate
 
-      if info.offset == info.length # last chunk
-        storage.finalize_file(uid, info.to_h) if storage.respond_to?(:finalize_file)
+      finish_upload!(uid, info) if info.offset == info.length # last chunk
+    end
 
-        after_finish(uid, info)
-      end
+    def finish_upload!(uid, info)
+      storage.finalize_file(uid, info.to_h) if storage.respond_to?(:finalize_file)
+
+      after_finish(uid, info)
     end
 
     # Wraps the Rack input (request body) into a Tus::Input object, applying a

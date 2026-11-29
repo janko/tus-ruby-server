@@ -1,5 +1,7 @@
 ## HEAD
 
+* Finalize empty uploads on creation and call the `after_finish` hook for them, and create an empty object for them in S3 storage (@janko)
+
 * Require Ruby 3.2 or newer (@janko)
 
 * Save the data received so far when a client disconnects or times out mid-request on Falcon (@janko)

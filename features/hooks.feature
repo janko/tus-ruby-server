@@ -31,6 +31,21 @@ Feature: Hooks
     When I append " world" to the created file
     Then the after_finish hook should have been called
 
+  Scenario: After Finish Hook for an empty upload
+    Given I've registered an after_finish hook
+
+    When I create a file
+      """
+      Upload-Length: 0
+      """
+    Then the after_finish hook should have been called
+
+    When I make a GET request to the created file
+      """
+      """
+    Then I should see response status "200 OK"
+    And I should see ""
+
   Scenario: After Terminate Hook
     Given I've registered an after_terminate hook
     And a file

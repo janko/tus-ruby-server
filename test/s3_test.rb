@@ -352,6 +352,23 @@ describe Tus::Storage::S3 do
       refute @info.key?("multipart_id")
       refute @info.key?("multipart_parts")
     end
+
+    it "creates an empty object for an empty upload" do
+      @info["Upload-Metadata"] = "type #{Base64.strict_encode64("text/plain")}"
+
+      @storage.finalize_file("uid", @info)
+
+      assert_equal [:abort_multipart_upload, :put_object],
+        @storage.client.api_requests.map { |request| request[:operation_name] }
+
+      assert_equal "upload_id",  @storage.client.api_requests[0][:params][:upload_id]
+      assert_equal "uid",        @storage.client.api_requests[1][:params][:key]
+      assert_equal "",           @storage.client.api_requests[1][:params][:body]
+      assert_equal "text/plain", @storage.client.api_requests[1][:params][:content_type]
+
+      refute @info.key?("multipart_id")
+      refute @info.key?("multipart_parts")
+    end
   end
 
   describe "#concatenate" do
