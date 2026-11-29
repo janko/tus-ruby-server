@@ -29,7 +29,7 @@ module Tus
 
       # Creates a file for the specified upload.
       def create_file(uid, info = {})
-        content_type = Tus::Info.new(info).metadata["content_type"]
+        content_type = Tus::Info.new(info).type
 
         create_grid_file(
           filename:     uid,

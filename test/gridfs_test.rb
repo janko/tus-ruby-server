@@ -40,6 +40,12 @@ describe Tus::Storage::Gridfs do
       assert_equal "image/jpeg", grid_info[:contentType]
     end
 
+    it "stores content type from type metadata" do
+      @storage.create_file("foo", {"Upload-Metadata" => "type #{Base64.encode64("image/jpeg")}"})
+      grid_info = @storage.bucket.files_collection.find.first
+      assert_equal "image/jpeg", grid_info[:contentType]
+    end
+
     it "sets the chunk size" do
       @storage = gridfs(chunk_size: 10)
       @storage.create_file("foo")
