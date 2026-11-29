@@ -70,6 +70,24 @@ describe Tus::Storage::S3 do
       assert_equal ContentDisposition.inline("file.txt"), @storage.client.api_requests[0][:params][:content_disposition]
     end
 
+    it "doesn't assign content disposition by default without metadata" do
+      @storage.create_file("uid")
+
+      assert_nil @storage.client.api_requests[0][:params][:content_disposition]
+    end
+
+    it "applies :disposition" do
+      @storage = s3(disposition: "attachment")
+
+      @storage.create_file("uid", { "Upload-Metadata" => "name #{Base64.encode64("file.txt")}" })
+      @storage.create_file("uid", { "Upload-Metadata" => "name #{Base64.encode64("file.txt")}" })
+      @storage.create_file("uid")
+
+      assert_equal ContentDisposition.attachment("file.txt"), @storage.client.api_requests[0][:params][:content_disposition]
+      assert_equal ContentDisposition.attachment("file.txt"), @storage.client.api_requests[1][:params][:content_disposition]
+      assert_equal "attachment",                              @storage.client.api_requests[2][:params][:content_disposition]
+    end
+
     it "applies :upload_options" do
       @storage = s3(upload_options: {
         content_type:        "foo/bar",

@@ -21,10 +21,10 @@ module Tus
       MAX_MULTIPART_PARTS = 10_000
       MAX_OBJECT_SIZE     = 5 * 1024 * 1024 * 1024 * 1024
 
-      attr_reader :bucket, :prefix, :upload_options, :limits
+      attr_reader :bucket, :prefix, :upload_options, :limits, :disposition
 
       # Initializes an aws-sdk-s3 client with the given credentials.
-      def initialize(bucket:, prefix: nil, upload_options: {}, limits: {}, concurrency: {}, thread_count: nil, **client_options)
+      def initialize(bucket:, prefix: nil, upload_options: {}, limits: {}, disposition: "inline", concurrency: {}, thread_count: nil, **client_options)
         fail ArgumentError, "the :bucket option was nil" unless bucket
 
         if thread_count
@@ -37,6 +37,7 @@ module Tus
         @prefix         = prefix
         @upload_options = upload_options
         @limits         = limits
+        @disposition    = disposition
       end
 
       # Initiates multipart upload for the given upload, and stores its
@@ -50,7 +51,7 @@ module Tus
 
         options = {}
         options[:content_type] = tus_info.type if tus_info.type
-        options[:content_disposition] = ContentDisposition.inline(tus_info.name) if tus_info.name
+        options[:content_disposition] = ContentDisposition.(disposition: disposition, filename: tus_info.name) if tus_info.name || disposition != "inline"
         options.merge!(upload_options)
 
         multipart_upload = object(uid).initiate_multipart_upload(options)

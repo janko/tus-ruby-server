@@ -1,5 +1,11 @@
 ## HEAD
 
+* Add `:disposition` option to S3 storage for the `Content-Disposition` of S3 objects (@janko)
+
+* Fix `S3#get_file` yielding response headers on newer `aws-sdk-s3` versions (@janko)
+
+* Fix creating GridFS uploads with newer `mongo` versions (@janko)
+
 * Deprecate `:concurrency` option in S3 storage (@janko)
 
 * Don't use a thread pool in `S3#concatenate` (@janko)
