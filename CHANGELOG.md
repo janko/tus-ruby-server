@@ -1,5 +1,7 @@
 ## HEAD
 
+* Parse `Upload-Length` with leading zeros as decimal, instead of as octal or raising `ArgumentError` (@janko)
+
 * Fix `TypeError` in `Gridfs#patch_file` for a request without data when the last GridFS chunk is incomplete (@janko)
 
 * Fix `S3#patch_file` uploading empty parts forever when a deferred-length upload is given a length of `0` (@janko)

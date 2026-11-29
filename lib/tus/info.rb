@@ -34,12 +34,13 @@ module Tus
       @hash.select { |key, value| HEADERS.include?(key) && !value.nil? }
     end
 
+    # Parsed as decimal, as Integer() would read a leading zero as octal.
     def length
-      Integer(@hash["Upload-Length"]) if @hash["Upload-Length"]
+      Integer(@hash["Upload-Length"], 10) if @hash["Upload-Length"]
     end
 
     def offset
-      Integer(@hash["Upload-Offset"]) if @hash["Upload-Offset"]
+      Integer(@hash["Upload-Offset"], 10) if @hash["Upload-Offset"]
     end
 
     def metadata
