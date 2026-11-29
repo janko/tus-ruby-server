@@ -122,7 +122,8 @@ module Tus
 
           response.headers.update(info.headers)
 
-          file_url = "#{request.url.chomp("/")}/#{uid}"
+          # without the query string, which Rack::Request#url includes
+          file_url = "#{request.base_url}#{request.path.chomp("/")}/#{uid}"
           created!(file_url)
         end
       end

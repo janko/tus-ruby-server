@@ -1,5 +1,7 @@
 ## HEAD
 
+* Don't include the query string of the creation request in the `Location` header (@janko)
+
 * Respond with `413 Payload Too Large` instead of raising `NoMethodError` when a request with `Upload-Checksum` and without `Content-Length` has too much data (@janko)
 
 * Parse `Upload-Length` with leading zeros as decimal, instead of as octal or raising `ArgumentError` (@janko)

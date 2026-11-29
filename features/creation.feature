@@ -35,6 +35,15 @@ Feature: Creation
     Then I should see response status "200 OK"
     And I should see "123456789"
 
+  Scenario: Query string in the URL
+    When I make a POST request to "/files?token=abc"
+      """
+      Tus-Resumable: 1.0.0
+      Upload-Length: 100
+      """
+    Then I should see response status "201 Created"
+    And "Location" response header should match "^http://localhost/files/\w+$"
+
   Scenario: Invalid Upload-Length
     When I make a POST request to "/files"
       """
