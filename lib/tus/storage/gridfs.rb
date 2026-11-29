@@ -83,16 +83,30 @@ module Tus
       # It does so by reading the input data in batches of chunks, creating a
       # new GridFS chunk for each chunk of data and appending it to the
       # existing list.
+      #
+      # Data is saved at the upload's offset. A request that failed after
+      # saving some of its data leaves the file longer than the offset, so
+      # anything past the offset is removed first. Without an offset in the
+      # info, data is appended.
       def patch_file(uid, input, info = {})
-        grid_info      = files_collection.find(filename: uid).first
-        current_length = grid_info[:length]
-        chunk_size     = grid_info[:chunkSize]
-        bytes_saved    = 0
+        grid_info   = files_collection.find(filename: uid).first
+        chunk_size  = grid_info[:chunkSize]
+        offset      = info["Upload-Offset"] ? Integer(info["Upload-Offset"], 10) : grid_info[:length]
+        bytes_saved = 0
+
+        full_chunks, last_chunk_size = offset.divmod(chunk_size)
+        chunks_count = last_chunk_size > 0 ? full_chunks + 1 : full_chunks
+
+        chunks_collection.delete_many(files_id: grid_info[:_id], n: {"$gte" => chunks_count})
+
+        if grid_info[:length] != offset
+          files_collection.find(_id: grid_info[:_id]).update_one("$set" => { length: offset })
+        end
 
         # It's possible that the previous data append didn't fill in the last
         # GridFS chunk completely, so we fill in that gap now before creating
         # new GridFS chunks.
-        bytes_saved += patch_last_chunk(input, grid_info) if current_length % chunk_size != 0
+        bytes_saved += patch_last_chunk(input, grid_info, last_chunk_size) if last_chunk_size > 0
 
         # Create an Enumerator which yields chunks of input data which have the
         # size of the configured :chunkSize of the GridFS file.
@@ -103,7 +117,7 @@ module Tus
         end
 
         chunks_in_batch = (BATCH_SIZE.to_f / chunk_size).ceil
-        chunks_offset   = chunks_collection.count_documents(files_id: grid_info[:_id]) - 1
+        chunks_offset   = chunks_count - 1
 
         # Iterate in batches of data chunks and bulk-insert new GridFS chunks.
         # This way we try to have a balance between bulking inserts and keeping
@@ -228,20 +242,24 @@ module Tus
 
       # If the last GridFS chunk of the file is incomplete (meaning it's smaller
       # than the configured :chunkSize of the GridFS file), fills the missing
-      # data by reading a chunk of the input data.
-      def patch_last_chunk(input, grid_info)
+      # data by reading a chunk of the input data. The chunk is first cut down
+      # to the given size, which is how much of it belongs to the upload.
+      def patch_last_chunk(input, grid_info, size)
         last_chunk = chunks_collection.find(files_id: grid_info[:_id]).sort(n: -1).limit(1).first
-        data = last_chunk[:data].data
-        patch = input.read(grid_info[:chunkSize] - data.bytesize) or return 0 # no data
-        data << patch
+        data  = last_chunk[:data].data
+        patch = input.read(grid_info[:chunkSize] - size)
+
+        return 0 if patch.nil? && data.bytesize == size # nothing to change
+
+        data = data.byteslice(0, size) + patch.to_s
 
         chunks_collection.find(files_id: grid_info[:_id], n: last_chunk[:n])
           .update_one("$set" => { data: BSON::Binary.new(data) })
 
         files_collection.find(_id: grid_info[:_id])
-          .update_one("$inc" => { length: patch.bytesize })
+          .update_one("$inc" => { length: patch.to_s.bytesize })
 
-        patch.bytesize
+        patch.to_s.bytesize
       end
 
       # Validates that GridFS files of partial uploads are suitable for

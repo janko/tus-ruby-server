@@ -118,6 +118,27 @@ describe Tus::Storage::Gridfs do
       assert_equal ["hel", "lo"], @storage.get_file("foo").each.to_a
     end
 
+    it "replaces content past the upload offset" do
+      @storage = gridfs(chunk_size: 3)
+      @storage.create_file("foo")
+      @storage.patch_file("foo", StringIO.new("hello world"), { "Upload-Offset" => "0" })
+
+      # inside a chunk
+      assert_equal 5, @storage.patch_file("foo", StringIO.new("y you"), { "Upload-Offset" => "2" })
+      assert_equal ["hey", " yo", "u"], @storage.get_file("foo").each.to_a
+      assert_equal 7, @storage.bucket.files_collection.find(filename: "foo").first[:length]
+
+      # at a chunk boundary
+      assert_equal 4, @storage.patch_file("foo", StringIO.new("llo!"), { "Upload-Offset" => "3" })
+      assert_equal ["hey", "llo", "!"], @storage.get_file("foo").each.to_a
+      assert_equal 7, @storage.bucket.files_collection.find(filename: "foo").first[:length]
+
+      # without new data
+      assert_equal 0, @storage.patch_file("foo", StringIO.new(""), { "Upload-Offset" => "4" })
+      assert_equal ["hey", "l"], @storage.get_file("foo").each.to_a
+      assert_equal 4, @storage.bucket.files_collection.find(filename: "foo").first[:length]
+    end
+
     it "returns number of bytes saved" do
       @storage.create_file("foo")
       assert_equal 5, @storage.patch_file("foo", StringIO.new("hello"))

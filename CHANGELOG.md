@@ -1,5 +1,7 @@
 ## HEAD
 
+* Save data at the upload offset in GridFS storage, so data left by a failed request no longer corrupts the upload (@janko)
+
 * Don't send an invalid `Range` header in `S3#get_file` for empty uploads (@janko)
 
 * Don't include the query string of the creation request in the `Location` header (@janko)
