@@ -130,6 +130,7 @@ Feature: Creation With Upload
       """
 
   Scenario: Incorrect Upload-Checksum
+    Given I've registered an after_terminate hook
     When I make a POST request to "/files"
       """
       Tus-Resumable: 1.0.0
@@ -140,6 +141,23 @@ Feature: Creation With Upload
       hello world
       """
     Then I should see response status "460 Checksum Mismatch"
+    And I should not see "Location" response header
+    And no upload should exist
+    And the after_terminate hook should have been called
+
+  Scenario: Data larger than Upload-Length with chunked encoding
+    When I make a POST request to "/files"
+      """
+      Tus-Resumable: 1.0.0
+      Upload-Length: 5
+      Content-Type: application/offset+octet-stream
+      Transfer-Encoding: chunked
+
+      hello world
+      """
+    Then I should see response status "413 Payload Too Large"
+    And I should not see "Location" response header
+    And no upload should exist
 
   Scenario: Final upload
     Given I've created a file

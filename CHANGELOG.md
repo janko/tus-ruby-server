@@ -1,5 +1,7 @@
 ## HEAD
 
+* Delete the upload and call the `after_terminate` hook when the data of a creation request is rejected, as the client never receives its URL (@janko)
+
 * Save data at the upload offset in GridFS storage, so data left by a failed request no longer corrupts the upload (@janko)
 
 * Don't send an invalid `Range` header in `S3#get_file` for empty uploads (@janko)

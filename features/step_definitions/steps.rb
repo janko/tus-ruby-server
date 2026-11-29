@@ -134,3 +134,7 @@ end
 Then("the {word} hook should not have been called") do |hook|
   assert_nil instance_variable_get(:"@#{hook}_called")
 end
+
+Then("no upload should exist") do
+  assert_empty Dir["data/*"]
+end

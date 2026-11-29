@@ -116,7 +116,20 @@ module Tus
           storage.update_info(uid, info.to_h)
 
           if upload_data
-            upload_data!(uid, info)
+            uploaded = false
+
+            begin
+              upload_data!(uid, info)
+              uploaded = true
+            ensure
+              # When the data is rejected the client doesn't get the upload URL,
+              # so we remove the upload instead of leaving it behind.
+              unless uploaded
+                storage.delete_file(uid, info.to_h)
+                after_terminate(uid, info)
+              end
+            end
+
             storage.update_info(uid, info.to_h)
           end
 
