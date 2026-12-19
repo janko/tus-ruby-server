@@ -354,6 +354,15 @@ to force a download:
 Tus::Server.opts[:disposition] = "attachment"
 ```
 
+Both the content and its type are controlled by the uploader, so responses also
+include `X-Content-Type-Options: nosniff` and a `Content-Security-Policy` that
+prevents uploaded HTML and SVG files from running scripts on your origin. The
+policy can also prevent browsers from displaying PDFs inline.
+
+These two headers aren't included when `:redirect_download` is used. If you're
+serving files from a domain you trust, such as a CDN on your own domain, set
+them there.
+
 ## Checksum
 
 The `checksum` extension supports SHA1, SHA256, SHA384, SHA512, MD5 and CRC32.

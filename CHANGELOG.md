@@ -1,3 +1,7 @@
+## HEAD
+
+* Send `X-Content-Type-Options: nosniff` and a restrictive `Content-Security-Policy` in download responses, to prevent stored XSS via uploaded files (@janko)
+
 ## 3.0.0 (2026-11-29)
 
 * Remove GridFS storage (@janko)

@@ -117,6 +117,35 @@ Feature: Download
     And I should not see "Content-Type" response header
     And I should not see "X-Injected" response header
 
+  Scenario: Active content
+    Given a file
+      """
+      Upload-Length: 11
+      Upload-Metadata: name eC5odG1s,type dGV4dC9odG1s
+
+      hello world
+      """
+    When I make a GET request to the created file
+      """
+      """
+    Then I should see response headers
+      """
+      Content-Type: text/html
+      X-Content-Type-Options: nosniff
+      Content-Security-Policy: default-src 'none'; sandbox
+      """
+
+    When I make a GET request to the created file
+      """
+      Range: bytes=0-4
+      """
+    Then I should see response status "206 Partial Content"
+    And I should see response headers
+      """
+      X-Content-Type-Options: nosniff
+      Content-Security-Policy: default-src 'none'; sandbox
+      """
+
   Scenario: Ranged request
     Given a file
       """

@@ -165,6 +165,12 @@ module Tus
 
             response.headers["Content-Disposition"] = ContentDisposition.(disposition: opts[:disposition], filename: info.name)
             response.headers["Content-Type"]        = info.type if info.type
+
+            # The content and its type are controlled by the uploader, so we
+            # prevent browsers from executing it on our origin.
+            response.headers["X-Content-Type-Options"]  = "nosniff"
+            response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+
             response.headers["ETag"]                = %(W/"#{uid}")
 
             body = storage.get_file(uid, info.to_h, range: range)
