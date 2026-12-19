@@ -1,4 +1,4 @@
-## HEAD
+## 3.0.1 (2026-12-19)
 
 * Send `X-Content-Type-Options: nosniff` and a restrictive `Content-Security-Policy` in download responses, to prevent stored XSS via uploaded files (@janko)
 
