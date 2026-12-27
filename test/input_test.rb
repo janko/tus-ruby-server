@@ -39,12 +39,12 @@ describe Tus::Input do
 
     describe "with length and buffer" do
       it "reads specified number of bytes" do
-        assert_equal "in",  @input.read(2, "")
-        assert_equal "put", @input.read(5, "")
+        assert_equal "in",  @input.read(2, String.new)
+        assert_equal "put", @input.read(5, String.new)
       end
 
       it "replaces the given buffer string" do
-        buffer = ""
+        buffer = String.new
         @input.read(2, buffer)
         assert_equal "in", buffer
         @input.read(5, buffer)
@@ -55,7 +55,7 @@ describe Tus::Input do
 
       it "returns nil on EOF" do
         @input.read
-        assert_nil @input.read(2, "")
+        assert_nil @input.read(2, String.new)
       end
     end
 
